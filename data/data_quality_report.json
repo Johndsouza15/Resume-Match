@@ -1,0 +1,54 @@
+{
+  "dataset_name": "CampusPe Synthetic Resume\u2013Job Description Benchmark Dataset",
+  "data_type": "SYNTHETIC_BENCHMARK",
+  "synthetic_disclaimer": "This dataset consists of programmatically generated synthetic resumes and job descriptions created solely for evaluating machine learning suitability models. It does not contain actual human personal data and does not represent real-world hiring outcomes.",
+  "total_records": 1350,
+  "schema_validation": "PASSED (all 15 standard columns present)",
+  "null_value_audit": {
+    "candidate_experience_years_null_count": 94,
+    "candidate_experience_years_null_rationale": "Intentional missingness: models must handle candidates who omit explicit experience duration without misclassifying them as outright rejections.",
+    "other_columns_null_count": 0
+  },
+  "duplicate_audit": {
+    "duplicate_pair_ids": 0,
+    "duplicate_text_pairs": 0
+  },
+  "class_distribution": {
+    "Suitable": {
+      "count": 540,
+      "percentage": 40.0
+    },
+    "Partially Suitable": {
+      "count": 472,
+      "percentage": 34.96
+    },
+    "Unsuitable": {
+      "count": 338,
+      "percentage": 25.04
+    }
+  },
+  "job_domain_coverage": {
+    "Product Management": 213,
+    "Cybersecurity": 212,
+    "Data Engineering": 199,
+    "QA / Test Automation": 192,
+    "Full Stack / Backend": 190,
+    "Data Science / ML": 174,
+    "DevOps / Cloud": 170
+  },
+  "text_length_statistics": {
+    "resume_words": {
+      "min": 97,
+      "max": 145,
+      "mean": 127.6,
+      "std": 9.4
+    },
+    "jd_words": {
+      "min": 101,
+      "max": 126,
+      "mean": 113.9,
+      "std": 5.0
+    }
+  },
+  "quality_status": "ALL_CHECKS_PASSED"
+}

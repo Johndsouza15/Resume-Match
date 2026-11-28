@@ -1,0 +1,304 @@
+{
+  "experiment_name": "CampusPe Resume Suitability Model Selection",
+  "random_state": 42,
+  "dataset_used": "data/synthetic_resume_job_dataset.csv",
+  "train_samples": 1080,
+  "test_samples": 270,
+  "feature_count": 19,
+  "feature_names": [
+    "tfidf_cosine_sim",
+    "skill_overlap_ratio",
+    "mandatory_overlap_ratio",
+    "has_all_mandatory",
+    "missing_mandatory_count",
+    "cand_skill_count",
+    "req_skill_count",
+    "matched_skill_count",
+    "experience_delta",
+    "experience_missing_flag",
+    "experience_ratio",
+    "education_level_cand",
+    "education_level_req",
+    "education_delta",
+    "education_missing_flag",
+    "resume_word_count",
+    "jd_word_count",
+    "length_ratio",
+    "jaccard_similarity"
+  ],
+  "cross_validation_strategy": "5-Fold StratifiedKFold",
+  "models_evaluated": [
+    "Logistic Regression (Baseline)",
+    "Random Forest Classifier",
+    "Gradient Boosting Classifier",
+    "Support Vector Classifier (RBF)"
+  ],
+  "champion_model": "Logistic Regression (Baseline)",
+  "champion_test_metrics": {
+    "accuracy": 0.9778,
+    "macro_f1": 0.9801,
+    "macro_precision": 0.9801,
+    "macro_recall": 0.9801
+  },
+  "cv_performance_summary": {
+    "Logistic Regression (Baseline)": {
+      "cv_accuracy_mean": 0.9713,
+      "cv_accuracy_std": 0.0074,
+      "cv_f1_macro_mean": 0.9737,
+      "cv_f1_macro_std": 0.0074,
+      "cv_precision_macro_mean": 0.9738,
+      "cv_recall_macro_mean": 0.974
+    },
+    "Random Forest Classifier": {
+      "cv_accuracy_mean": 0.9796,
+      "cv_accuracy_std": 0.0056,
+      "cv_f1_macro_mean": 0.9813,
+      "cv_f1_macro_std": 0.0054,
+      "cv_precision_macro_mean": 0.9813,
+      "cv_recall_macro_mean": 0.9815
+    },
+    "Gradient Boosting Classifier": {
+      "cv_accuracy_mean": 0.9796,
+      "cv_accuracy_std": 0.0112,
+      "cv_f1_macro_mean": 0.9808,
+      "cv_f1_macro_std": 0.0108,
+      "cv_precision_macro_mean": 0.9813,
+      "cv_recall_macro_mean": 0.9807
+    },
+    "Support Vector Classifier (RBF)": {
+      "cv_accuracy_mean": 0.775,
+      "cv_accuracy_std": 0.0232,
+      "cv_f1_macro_mean": 0.7674,
+      "cv_f1_macro_std": 0.0292,
+      "cv_precision_macro_mean": 0.8631,
+      "cv_recall_macro_mean": 0.7854
+    }
+  },
+  "test_performance_summary": {
+    "Logistic Regression (Baseline)": {
+      "test_accuracy": 0.9778,
+      "test_f1_macro": 0.9801,
+      "test_precision_macro": 0.9801,
+      "test_recall_macro": 0.9801,
+      "classification_report": {
+        "Partially Suitable": {
+          "precision": 0.9680851063829787,
+          "recall": 0.9680851063829787,
+          "f1-score": 0.9680851063829787,
+          "support": 94.0
+        },
+        "Suitable": {
+          "precision": 0.9722222222222222,
+          "recall": 0.9722222222222222,
+          "f1-score": 0.9722222222222222,
+          "support": 108.0
+        },
+        "Unsuitable": {
+          "precision": 1.0,
+          "recall": 1.0,
+          "f1-score": 1.0,
+          "support": 68.0
+        },
+        "accuracy": 0.9777777777777777,
+        "macro avg": {
+          "precision": 0.9801024428684003,
+          "recall": 0.9801024428684003,
+          "f1-score": 0.9801024428684003,
+          "support": 270.0
+        },
+        "weighted avg": {
+          "precision": 0.9777777777777777,
+          "recall": 0.9777777777777777,
+          "f1-score": 0.9777777777777777,
+          "support": 270.0
+        }
+      },
+      "confusion_matrix": [
+        [
+          105,
+          3,
+          0
+        ],
+        [
+          3,
+          91,
+          0
+        ],
+        [
+          0,
+          0,
+          68
+        ]
+      ]
+    },
+    "Random Forest Classifier": {
+      "test_accuracy": 0.9704,
+      "test_f1_macro": 0.9735,
+      "test_precision_macro": 0.9735,
+      "test_recall_macro": 0.9735,
+      "classification_report": {
+        "Partially Suitable": {
+          "precision": 0.9574468085106383,
+          "recall": 0.9574468085106383,
+          "f1-score": 0.9574468085106383,
+          "support": 94.0
+        },
+        "Suitable": {
+          "precision": 0.9629629629629629,
+          "recall": 0.9629629629629629,
+          "f1-score": 0.9629629629629629,
+          "support": 108.0
+        },
+        "Unsuitable": {
+          "precision": 1.0,
+          "recall": 1.0,
+          "f1-score": 1.0,
+          "support": 68.0
+        },
+        "accuracy": 0.9703703703703703,
+        "macro avg": {
+          "precision": 0.9734699238245338,
+          "recall": 0.9734699238245338,
+          "f1-score": 0.9734699238245338,
+          "support": 270.0
+        },
+        "weighted avg": {
+          "precision": 0.9703703703703703,
+          "recall": 0.9703703703703703,
+          "f1-score": 0.9703703703703703,
+          "support": 270.0
+        }
+      },
+      "confusion_matrix": [
+        [
+          104,
+          4,
+          0
+        ],
+        [
+          4,
+          90,
+          0
+        ],
+        [
+          0,
+          0,
+          68
+        ]
+      ]
+    },
+    "Gradient Boosting Classifier": {
+      "test_accuracy": 0.9704,
+      "test_f1_macro": 0.9735,
+      "test_precision_macro": 0.9735,
+      "test_recall_macro": 0.9735,
+      "classification_report": {
+        "Partially Suitable": {
+          "precision": 0.9574468085106383,
+          "recall": 0.9574468085106383,
+          "f1-score": 0.9574468085106383,
+          "support": 94.0
+        },
+        "Suitable": {
+          "precision": 0.9629629629629629,
+          "recall": 0.9629629629629629,
+          "f1-score": 0.9629629629629629,
+          "support": 108.0
+        },
+        "Unsuitable": {
+          "precision": 1.0,
+          "recall": 1.0,
+          "f1-score": 1.0,
+          "support": 68.0
+        },
+        "accuracy": 0.9703703703703703,
+        "macro avg": {
+          "precision": 0.9734699238245338,
+          "recall": 0.9734699238245338,
+          "f1-score": 0.9734699238245338,
+          "support": 270.0
+        },
+        "weighted avg": {
+          "precision": 0.9703703703703703,
+          "recall": 0.9703703703703703,
+          "f1-score": 0.9703703703703703,
+          "support": 270.0
+        }
+      },
+      "confusion_matrix": [
+        [
+          104,
+          4,
+          0
+        ],
+        [
+          4,
+          90,
+          0
+        ],
+        [
+          0,
+          0,
+          68
+        ]
+      ]
+    },
+    "Support Vector Classifier (RBF)": {
+      "test_accuracy": 0.7778,
+      "test_f1_macro": 0.7814,
+      "test_precision_macro": 0.8333,
+      "test_recall_macro": 0.7905,
+      "classification_report": {
+        "Partially Suitable": {
+          "precision": 0.8541666666666666,
+          "recall": 0.43617021276595747,
+          "f1-score": 0.5774647887323944,
+          "support": 94.0
+        },
+        "Suitable": {
+          "precision": 0.6601307189542484,
+          "recall": 0.9351851851851852,
+          "f1-score": 0.7739463601532567,
+          "support": 108.0
+        },
+        "Unsuitable": {
+          "precision": 0.9855072463768116,
+          "recall": 1.0,
+          "f1-score": 0.9927007299270073,
+          "support": 68.0
+        },
+        "accuracy": 0.7777777777777778,
+        "macro avg": {
+          "precision": 0.833268210665909,
+          "recall": 0.7904517993170476,
+          "f1-score": 0.7813706262708862,
+          "support": 270.0
+        },
+        "weighted avg": {
+          "precision": 0.809630655804995,
+          "recall": 0.7777777777777778,
+          "f1-score": 0.7606353580460492,
+          "support": 270.0
+        }
+      },
+      "confusion_matrix": [
+        [
+          101,
+          7,
+          0
+        ],
+        [
+          52,
+          41,
+          1
+        ],
+        [
+          0,
+          0,
+          68
+        ]
+      ]
+    }
+  },
+  "feature_importances": {}
+}

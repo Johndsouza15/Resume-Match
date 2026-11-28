@@ -1,0 +1,119 @@
+{
+  "class_counts": {
+    "Suitable": 540,
+    "Partially Suitable": 472,
+    "Unsuitable": 338
+  },
+  "class_percentages": {
+    "Suitable": 40.0,
+    "Partially Suitable": 34.96,
+    "Unsuitable": 25.04
+  },
+  "top_demanded_skills": [
+    [
+      "Python",
+      753
+    ],
+    [
+      "SQL",
+      592
+    ],
+    [
+      "Linux",
+      405
+    ],
+    [
+      "Git",
+      334
+    ],
+    [
+      "Docker",
+      244
+    ]
+  ],
+  "top_candidate_skills": [
+    [
+      "Python",
+      602
+    ],
+    [
+      "SQL",
+      435
+    ],
+    [
+      "Linux",
+      298
+    ],
+    [
+      "JIRA",
+      233
+    ],
+    [
+      "Git",
+      231
+    ]
+  ],
+  "domain_breakdown": {
+    "Cybersecurity": {
+      "Partially Suitable": 75,
+      "Suitable": 91,
+      "Unsuitable": 46
+    },
+    "Data Engineering": {
+      "Partially Suitable": 77,
+      "Suitable": 80,
+      "Unsuitable": 42
+    },
+    "Data Science / ML": {
+      "Partially Suitable": 59,
+      "Suitable": 70,
+      "Unsuitable": 45
+    },
+    "DevOps / Cloud": {
+      "Partially Suitable": 60,
+      "Suitable": 67,
+      "Unsuitable": 43
+    },
+    "Full Stack / Backend": {
+      "Partially Suitable": 64,
+      "Suitable": 70,
+      "Unsuitable": 56
+    },
+    "Product Management": {
+      "Partially Suitable": 69,
+      "Suitable": 89,
+      "Unsuitable": 55
+    },
+    "QA / Test Automation": {
+      "Partially Suitable": 68,
+      "Suitable": 73,
+      "Unsuitable": 51
+    }
+  },
+  "experience_gap_by_class": {
+    "Suitable": {
+      "mean": 1.78,
+      "std": 1.01,
+      "median": 1.9,
+      "min": 0.0,
+      "max": 3.5
+    },
+    "Partially Suitable": {
+      "mean": -0.17,
+      "std": 1.53,
+      "median": 0.4,
+      "min": -3.5,
+      "max": 2.0
+    },
+    "Unsuitable": {
+      "mean": -4.5,
+      "std": 2.82,
+      "median": -4.6,
+      "min": -8.3,
+      "max": 3.6
+    }
+  },
+  "missing_exp_total": 94,
+  "missing_exp_in_partially_suitable": 94,
+  "missing_mand_in_unsuitable": 338
+}

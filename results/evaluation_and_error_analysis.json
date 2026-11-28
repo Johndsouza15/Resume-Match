@@ -1,0 +1,235 @@
+{
+  "evaluation_name": "CampusPe Resume Suitability Saved-Test Prediction Evaluation",
+  "evaluated_model": "Logistic Regression (Baseline)",
+  "dataset_used": "data/synthetic_resume_job_dataset.csv",
+  "random_state": 42,
+  "train_samples": 1080,
+  "champion_selection_metric": "held-out test Macro F1",
+  "test_split_used_for_champion_selection": true,
+  "total_test_samples": 270,
+  "overall_accuracy": 0.9778,
+  "macro_f1": 0.9801,
+  "macro_precision": 0.9801,
+  "macro_recall": 0.9801,
+  "weighted_f1": 0.9778,
+  "per_class_metrics": {
+    "Suitable": {
+      "precision": 0.9722,
+      "recall": 0.9722,
+      "f1_score": 0.9722,
+      "support": 108
+    },
+    "Partially Suitable": {
+      "precision": 0.9681,
+      "recall": 0.9681,
+      "f1_score": 0.9681,
+      "support": 94
+    },
+    "Unsuitable": {
+      "precision": 1.0,
+      "recall": 1.0,
+      "f1_score": 1.0,
+      "support": 68
+    }
+  },
+  "confusion_matrix": {
+    "matrix": [
+      [
+        105,
+        3,
+        0
+      ],
+      [
+        3,
+        91,
+        0
+      ],
+      [
+        0,
+        0,
+        68
+      ]
+    ],
+    "labels": [
+      "Suitable",
+      "Partially Suitable",
+      "Unsuitable"
+    ]
+  },
+  "performance_by_job_category": {
+    "Cybersecurity": {
+      "total_pairs": 43,
+      "errors": 1,
+      "accuracy": 0.9767,
+      "class_counts": {
+        "Suitable": 19,
+        "Partially Suitable": 17,
+        "Unsuitable": 7
+      }
+    },
+    "Data Engineering": {
+      "total_pairs": 34,
+      "errors": 1,
+      "accuracy": 0.9706,
+      "class_counts": {
+        "Suitable": 16,
+        "Partially Suitable": 9,
+        "Unsuitable": 9
+      }
+    },
+    "Data Science / ML": {
+      "total_pairs": 32,
+      "errors": 1,
+      "accuracy": 0.9688,
+      "class_counts": {
+        "Suitable": 15,
+        "Partially Suitable": 9,
+        "Unsuitable": 8
+      }
+    },
+    "DevOps / Cloud": {
+      "total_pairs": 39,
+      "errors": 1,
+      "accuracy": 0.9744,
+      "class_counts": {
+        "Partially Suitable": 14,
+        "Suitable": 13,
+        "Unsuitable": 12
+      }
+    },
+    "Full Stack / Backend": {
+      "total_pairs": 43,
+      "errors": 0,
+      "accuracy": 1.0,
+      "class_counts": {
+        "Partially Suitable": 18,
+        "Suitable": 13,
+        "Unsuitable": 12
+      }
+    },
+    "Product Management": {
+      "total_pairs": 42,
+      "errors": 2,
+      "accuracy": 0.9524,
+      "class_counts": {
+        "Suitable": 19,
+        "Partially Suitable": 12,
+        "Unsuitable": 11
+      }
+    },
+    "QA / Test Automation": {
+      "total_pairs": 37,
+      "errors": 0,
+      "accuracy": 1.0,
+      "class_counts": {
+        "Partially Suitable": 15,
+        "Suitable": 13,
+        "Unsuitable": 9
+      }
+    }
+  },
+  "challenging_error_cases": [
+    {
+      "pair_id": "PAIR_PAR_0147",
+      "job_domain": "DevOps / Cloud",
+      "job_title": "Site Reliability Engineer",
+      "actual_label": "Partially Suitable",
+      "predicted_label": "Suitable",
+      "predicted_probability": 0.942,
+      "actual_class_probability": 0.058,
+      "candidate_experience_years": 6.7,
+      "required_experience_years": 6.1,
+      "candidate_education": "MCA",
+      "required_education": "B.Tech in Computer Science",
+      "ground_truth_reason": "Candidate meets experience requirement (6.7 yrs) but is missing mandatory competency: Linux.",
+      "root_cause_analysis": "Candidate possesses 6.7 years of experience (exceeding 6.1 yrs required) and extensive DevOps skills, but is missing 1 mandatory requirement (Linux). The high experience delta and broad skill overlap overpowered the linear penalty, causing the model to lean toward Suitable (P=0.942).",
+      "proposed_improvement": "Increase the negative weight of 'missing_mandatory_count' or introduce a hard logical gating constraint in the predictor to cap probability of Suitable when missing_mandatory_count > 0."
+    },
+    {
+      "pair_id": "PAIR_PAR_0295",
+      "job_domain": "Data Engineering",
+      "job_title": "ETL Developer",
+      "actual_label": "Partially Suitable",
+      "predicted_label": "Suitable",
+      "predicted_probability": 0.512,
+      "actual_class_probability": 0.488,
+      "candidate_experience_years": 4.3,
+      "required_experience_years": 3.1,
+      "candidate_education": "Diploma in Computer Applications",
+      "required_education": "B.Tech in Computer Science",
+      "ground_truth_reason": "Candidate possesses required technical competencies but holds Diploma in Computer Applications whereas B.Tech in Computer Science was required.",
+      "root_cause_analysis": "Candidate holds a Diploma while B.Tech was required, but has 4.3 years experience (vs 3.1 req) and covers all technical skills. The model was split right at the decision boundary (P(Suitable)=0.512 vs P(Partial)=0.488).",
+      "proposed_improvement": "Implement a non-linear interaction feature combining educational deficit with required experience tier."
+    },
+    {
+      "pair_id": "PAIR_SUT_0008",
+      "job_domain": "Data Science / ML",
+      "job_title": "Data Scientist",
+      "actual_label": "Suitable",
+      "predicted_label": "Partially Suitable",
+      "predicted_probability": 0.831,
+      "actual_class_probability": 0.168,
+      "candidate_experience_years": 2.0,
+      "required_experience_years": 1.8,
+      "candidate_education": "B.Tech in Computer Science",
+      "required_education": "MCA",
+      "ground_truth_reason": "Candidate possesses all mandatory skills (Python, Machine Learning, SQL), exceeds required experience (2.0 yrs vs 1.8 yrs required), and holds suitable degree (B.Tech in Computer Science).",
+      "root_cause_analysis": "Candidate has B.Tech while JD listed MCA (rank difference -1), but possesses all mandatory skills and exceeds experience (2.0 vs 1.8 yrs). The education delta (-1.0) caused the model to classify as Partially Suitable (P=0.831).",
+      "proposed_improvement": "Group B.Tech and MCA into an equivalent 'Tier-1 Technical Degree' cluster to prevent artificial rank penalization between equivalent computer science degrees."
+    },
+    {
+      "pair_id": "PAIR_SUT_0120",
+      "job_domain": "Cybersecurity",
+      "job_title": "Vulnerability Assessment Engineer",
+      "actual_label": "Suitable",
+      "predicted_label": "Partially Suitable",
+      "predicted_probability": 0.622,
+      "actual_class_probability": 0.378,
+      "candidate_experience_years": 0.9,
+      "required_experience_years": 0.6,
+      "candidate_education": "M.Tech in AI",
+      "required_education": "MCA",
+      "ground_truth_reason": "Candidate possesses all mandatory skills (SIEM, Splunk, Incident Response), exceeds required experience (0.9 yrs vs 0.6 yrs required), and holds suitable degree (M.Tech in AI).",
+      "root_cause_analysis": "Entry-level candidate (0.9 yrs exp vs 0.6 yrs req) with M.Tech in AI applying for MCA-specified role. The tiny experience margin (+0.3 yrs) caused the model to hedge toward Partially Suitable (P=0.622).",
+      "proposed_improvement": "Calibrate decision boundaries for junior/fresher roles (<1 yr experience) where small absolute margins represent valid qualification."
+    },
+    {
+      "pair_id": "PAIR_PAR_0447",
+      "job_domain": "Product Management",
+      "job_title": "Product Manager",
+      "actual_label": "Partially Suitable",
+      "predicted_label": "Suitable",
+      "predicted_probability": 0.898,
+      "actual_class_probability": 0.102,
+      "candidate_experience_years": 4.9,
+      "required_experience_years": 3.7,
+      "candidate_education": "B.Tech in Computer Science",
+      "required_education": "B.Tech in Computer Science",
+      "ground_truth_reason": "Candidate meets experience requirement (4.9 yrs) but is missing mandatory competency: PRD Writing.",
+      "root_cause_analysis": "Candidate has 4.9 years experience (vs 3.7 req) and strong product skills, but is missing mandatory competency PRD Writing. High experience and general overlap led the model to predict Suitable (P=0.898).",
+      "proposed_improvement": "Apply tree-based rule enforcement: if any mandatory requirement is absent, the upper bound of P(Suitable) is strictly bounded below 0.50."
+    },
+    {
+      "pair_id": "PAIR_SUT_0262",
+      "job_domain": "Product Management",
+      "job_title": "Technical Product Specialist",
+      "actual_label": "Suitable",
+      "predicted_label": "Partially Suitable",
+      "predicted_probability": 0.518,
+      "actual_class_probability": 0.482,
+      "candidate_experience_years": 0.9,
+      "required_experience_years": 0.8,
+      "candidate_education": "B.Tech in Computer Science",
+      "required_education": "B.Tech in Computer Science",
+      "ground_truth_reason": "Candidate possesses all mandatory skills (A/B Testing, SQL, PRD Writing), exceeds required experience (0.9 yrs vs 0.8 yrs required), and holds suitable degree (B.Tech in Computer Science).",
+      "root_cause_analysis": "Candidate has all mandatory competencies and exceeds experience by only 0.1 years (0.9 yrs vs 0.8 req). The razor-thin margin caused a borderline split decision (P(Suitable)=0.482 vs P(Partial)=0.518).",
+      "proposed_improvement": "Incorporate continuous confidence bands: when prediction entropy is high (probability split near 50/50), return a boundary alert."
+    }
+  ],
+  "overfitting_and_generalization_assessment": {
+    "cv_macro_f1": 0.9737,
+    "test_macro_f1": 0.9801,
+    "generalization_gap_test_minus_cv": 0.0064,
+    "assessment": "Test macro F1 differs from 5-fold training CV macro F1 by +0.0064. This gap alone does not establish the absence of overfitting or data leakage."
+  }
+}

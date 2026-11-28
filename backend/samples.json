@@ -1,0 +1,26 @@
+[
+  {
+    "id": 1,
+    "label": "1. Suitable Match: ML Engineer (MCA Graduate)",
+    "resume": "John Dsouza | john.dsouza@example.com | (+91) 9876543210 | Bangalore\nSUMMARY:\nDedicated and detail-oriented MCA graduate specializing in AI and Machine Learning. Practical experience in training and validating predictive models with Python, Scikit-learn, and PyTorch.\n\nTECHNICAL SKILLS:\nPython, Scikit-learn, Pandas, NumPy, SQL, Machine Learning, PyTorch, Git, Docker, REST APIs\n\nEXPERIENCE:\nMachine Learning Intern at AI Labs (1.5 years):\n- Implemented data preprocessing pipelines and trained tree-based classifiers achieving 92% precision.\n- Built interactive inference dashboards in Streamlit and containerized microservices using Docker.\n\nEDUCATION:\nMCA (Master of Computer Applications) - BMSIT Bangalore. Graduated with First Class Distinction.\n\nKEY PROJECTS:\n1. Candidate Suitability Evaluator: Built NLP pipeline extracting entity tokens and computing TF-IDF similarity.\n2. Defect Classifier: Developed automated test scripts with Pytest and SQL database triggers.",
+    "job_description": "JOB TITLE: Junior Machine Learning Engineer\nDEPARTMENT: Technology & Analytics\n\nROLE OVERVIEW:\nSeeking an ambitious ML Engineer to build, validate, and deploy predictive ML models. Responsibilities include data preprocessing, model evaluation, pipeline optimization, and cross-functional collaboration.\n\nMANDATORY REQUIREMENTS:\n- Minimum 1.0 years of demonstrable experience in machine learning or software engineering.\n- Mandatory Core Competencies: Python, Machine Learning, SQL.\n- Educational Qualification: Minimum MCA or B.Tech in Computer Science or related degree.\n\nNICE TO HAVE & DESIRED SKILLS:\n- Proficient in: Scikit-learn, PyTorch, Docker, Git.\n- Familiarity with collaborative version control and automated unit testing."
+  },
+  {
+    "id": 2,
+    "label": "2. Partially Suitable: Missing 1 Mandatory Competency (SQL)",
+    "resume": "Priya Sharma | priya.sharma@example.com | (+91) 9811223344\nSUMMARY:\nPython developer with 2.5 years of experience in scripting, data extraction, and web APIs.\n\nTECHNICAL SKILLS:\nPython, Django, FastAPI, REST APIs, Git, Linux, Docker, Machine Learning, Scikit-learn\n\nEXPERIENCE:\nBackend Engineer at SoftTech Solutions (2.5 years):\n- Designed REST endpoints with FastAPI and processed JSON log records.\n- Wrote automated test suites and managed container deployments.\n\nEDUCATION:\nB.Tech in Computer Science - State Technical University.",
+    "job_description": "JOB TITLE: Data Scientist / ML Developer\nMANDATORY REQUIREMENTS:\n- Minimum 2.0 years experience in analytics or software engineering.\n- Mandatory Core Competencies: Python, Machine Learning, SQL.\n- Educational Qualification: Minimum B.Tech or MCA.\n\nDESIRED SKILLS:\n- Docker, FastAPI, Git, Pandas."
+  },
+  {
+    "id": 3,
+    "label": "3. Partially Suitable: Experience Gap (Fresher for Mid-Senior Role)",
+    "resume": "Aarav Verma | aarav.verma@example.com | (+91) 9123456789\nSUMMARY:\nRecent graduate with strong foundational knowledge in Cloud and DevOps infrastructure.\n\nTECHNICAL SKILLS:\nLinux, Docker, Kubernetes, AWS, Terraform, CI/CD, Git, Bash, Python\n\nEXPERIENCE:\nDevOps Intern (6 months / 0.5 years):\n- Configured Jenkins CI/CD pipelines and managed Docker containers on AWS EC2.\n\nEDUCATION:\nBCA (Bachelor of Computer Applications).",
+    "job_description": "JOB TITLE: Senior DevOps / Platform Engineer\nMANDATORY REQUIREMENTS:\n- Minimum 5.0 years of demonstrable experience managing production cloud infrastructure.\n- Mandatory Core Competencies: Docker, Kubernetes, Linux, AWS.\n- Educational Qualification: Minimum B.Tech or MCA.\n\nDESIRED SKILLS:\n- Terraform, CI/CD, Prometheus, Grafana."
+  },
+  {
+    "id": 4,
+    "label": "4. Unsuitable: Completely Unrelated Domain (Accountant applying for ML)",
+    "resume": "Ramesh Patel | ramesh.patel@example.com | (+91) 9000112233\nSUMMARY:\nSenior Accounting Specialist with 7 years of experience in ledger maintenance, taxation, and financial compliance.\n\nTECHNICAL SKILLS:\nTally ERP, Bookkeeping, Financial Auditing, Taxation, MS Excel, MS Word, Billing, Accounts Payable\n\nEXPERIENCE:\nSenior Accountant at FinCorp Ltd (7.0 years):\n- Managed balance sheets, GST filing, and client audit reconciliations.\n- Supervised daily ledger entries and monthly payroll disbursements.\n\nEDUCATION:\nB.Com (Bachelor of Commerce) - Commerce College.",
+    "job_description": "JOB TITLE: Machine Learning Engineer\nMANDATORY REQUIREMENTS:\n- Minimum 2.0 years of experience in machine learning and data pipelines.\n- Mandatory Core Competencies: Python, Machine Learning, SQL.\n- Educational Qualification: Minimum B.Tech or MCA in Computer Science.\n\nDESIRED SKILLS:\n- PyTorch, Scikit-learn, Docker, Git."
+  }
+]
