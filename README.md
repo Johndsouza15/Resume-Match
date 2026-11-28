@@ -317,6 +317,5 @@ In compliance with CampusPe assignment guidelines:
 ---
 
 ## 📄 License & Contact
-- **Applicant**: John Dsouza (MCA Student)
-- **Assignment**: CampusPe AI/ML Internship Technical Assessment
-- **Contact**: `contactus@campuspe.com` | `www.campuspe.com`
+- **Applicant**: John Dsouza 
+
