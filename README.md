@@ -8,11 +8,11 @@
 
 This repository houses a complete, machine-learning-driven **Candidate Resume–Job Suitability Prediction System** built for the **CampusPe AI/ML Internship Technical Assessment**.
 
-The system accepts a candidate's resume (plain text or PDF) alongside a job description, extracts domain entities and competencies, builds a multi-dimensional semantic feature representation, and predicts the candidate's suitability (**Suitable**, **Partially Suitable**, or **Unsuitable**) alongside a continuous **Matching Score (0–100)** and an explainable assessment narrative.
+The system accepts a candidate's resume (plain text or PDF) alongside a job description, extracts domain entities and competencies, builds a multi-dimensional feature representation, and predicts suitability (**Suitable**, **Partially Suitable**, or **Unsuitable**) alongside a **Matching Score (0–100)** and an assessment narrative. The score is a composite matching index, not a probability of being hired.
 
-Crucially, this system adheres to rigorous AI/ML best practices:
-1. **Meaningful Machine Learning**: Compares four trained classifiers—Logistic Regression, Random Forest, Gradient Boosting, and SVC—rather than relying only on static heuristics or black-box LLM API calls.
-2. **Documented Evaluation Boundaries**: The feature pipeline is fitted on the training partition. However, the training script selects the champion using held-out test macro F1, so that test score is not an independent, unbiased estimate after model selection.
+The project documents its methodology and limitations, including the following:
+1. **Model Comparison**: Compares four classifiers—Logistic Regression, Random Forest, Gradient Boosting, and SVC—rather than relying only on static heuristics or black-box LLM API calls.
+2. **Documented Evaluation Boundaries**: The feature pipeline is fitted on the training partition. However, the training script selects the champion using held-out test Macro F1, so the test score is not an independent, unbiased estimate after model selection. The feature pipeline is also fitted before cross-validation, which means the CV folds share its fitted vocabulary/weighting.
 3. **Epistemic Clarity**: Explicitly distinguishes between **missing information** (e.g. unstated experience duration or omitted degree) and **confirmed disqualifications** (e.g. verified 4-year experience deficit or missing mandatory competencies).
 4. **Reliability on Unseen Inputs**: Resilient to non-standard phrasing, unseen skills, and empty/malformed edge cases without requiring manual retraining.
 
@@ -20,15 +20,24 @@ Crucially, this system adheres to rigorous AI/ML best practices:
 
 ## 🏗️ Repository Architecture
 
-```
+The current web application uses **React + Vite** for the frontend and **FastAPI** for the backend. The repository also contains the dataset, trained model artifacts, evaluation outputs, and the core prediction module.
+
+```text
 Job/
-├── CampusPe_AI_ML_Assignment.pdf   # Primary specification PDF
-├── requirements.txt                # Production and testing dependencies
-├── README.md                       # Comprehensive documentation & critical thinking
-├── app.py                          # Interactive Streamlit Web Interface
+├── CampusPe_AI_ML_Assignment.pdf      # Primary assignment specification
+├── README.md                          # Project documentation and critical-thinking responses
+├── requirements.txt                   # Python dependencies (if maintained at repository root)
+├── backend/
+│   ├── main.py                         # FastAPI application entry point
+│   └── requirements.txt                # Backend Python dependencies
+├── frontend/
+│   ├── package.json                    # React/Vite scripts and dependencies
+│   └── src/
+│       └── components/
+│           └── ResultPanel.jsx          # Displays prediction results
 ├── data/
-│   ├── raw_dataset.csv             # Multi-role balanced dataset (1,350 pairs)
-│   └── dataset_metadata.json       # Dataset provenance, schema, and statistics
+│   ├── raw_dataset.csv                 # Multi-role dataset (1,350 pairs)
+│   └── dataset_metadata.json           # Dataset provenance, schema, and statistics
 ├── results/
 │   ├── eda_finding_1_class_domain_distribution.png
 │   ├── eda_finding_2_skill_overlap_by_class.png
@@ -42,22 +51,22 @@ Job/
 │   ├── test_predictions_detailed.csv
 │   └── evaluation_and_error_analysis.json
 ├── models/
-│   ├── feature_pipeline.joblib     # Fitted scikit-learn feature pipeline
-│   ├── suitability_classifier.joblib # Saved Logistic Regression classifier
-│   └── model_metadata.json         # Training metrics, parameters, and importances
+│   ├── feature_pipeline.joblib          # Fitted scikit-learn feature pipeline
+│   ├── suitability_classifier.joblib    # Saved Logistic Regression classifier
+│   └── model_metadata.json              # Training metrics, parameters, and importances
 ├── src/
-│   ├── __init__.py
-│   ├── parser.py                   # PDF text extraction & experience/education parsers
-│   ├── skills_extractor.py         # Multi-token skill ontology & mandatory requirement parser
-│   ├── feature_engineering.py      # Dual-input feature pipeline (TF-IDF, ratios, deltas)
-│   ├── predictor.py                # Core predict(resume, job_description) API
-│   ├── data_generator.py           # Reproducible multi-role dataset generator
-│   ├── train.py                    # 5-Fold Stratified CV, model comparison & serialization
-│   └── evaluate.py                 # Multi-metric slicing & boundary case error analysis
+│   ├── parser.py                        # PDF text extraction and experience/education parsers
+│   ├── skills_extractor.py              # Skill ontology and mandatory-requirement parser
+│   ├── feature_engineering.py            # Dual-input feature pipeline
+│   ├── predictor.py                     # Core predict(resume, job_description) API
+│   ├── data_generator.py                 # Reproducible dataset generator
+│   ├── train.py                          # Model training, comparison, and serialization
+│   └── evaluate.py                       # Multi-metric evaluation and error analysis
 └── tests/
-    ├── __init__.py
-    └── test_predictor.py           # Pytest suite (edge cases, unseen inputs, JSON output)
+    └── test_predictor.py                 # Predictor and edge-case tests
 ```
+
+*This tree highlights the key project files; it is not intended to list every file in the repository.*
 
 ---
 
@@ -80,7 +89,7 @@ The scikit-learn version used for the saved model artifacts is pinned to:
 scikit-learn==1.9.1
 ```
 
-This version should also be specified in `requirements.txt` to help maintain compatibility when loading `models/suitability_classifier.joblib` and `models/feature_pipeline.joblib`.
+Keep `scikit-learn==1.9.1` in the dependency file used by the environment that loads `models/suitability_classifier.joblib` and `models/feature_pipeline.joblib`. The backend deployment must use a compatible version as well.
 
 Verify the installed version with:
 
@@ -118,21 +127,49 @@ pytest tests/ -v
 ```
 *All 9 test cases pass, verifying JSON serializability, PDF parsing, empty input tolerance, and edge-case handling.*
 
-### 5. Launch Interactive Streamlit UI
+### 5. Run the React + FastAPI Web Application
+
+The current application is **not Streamlit**. It consists of a React + Vite frontend and a FastAPI backend.
+
+#### Start the FastAPI backend
+
+From the repository root:
+
 ```bash
-streamlit run app.py
+cd backend
+pip install -r requirements.txt
+uvicorn main:app --reload
 ```
-Open your browser at `http://localhost:8501`. The UI provides:
-- One-click loading of realistic test scenarios (Suitable match, missing mandatory skill, experience shortfall, non-tech switcher).
-- Support for **PDF resume upload** or plain text entry.
-- Visual breakdown of Matching Score (0–100), Suitability badge, matched competencies, missing mandatory requirements, and explainable assessment narrative.
-- Inspectable raw JSON output conforming to the required `predict(resume, job_description)` specification.
+
+The API will start at the local address shown by Uvicorn (normally `http://127.0.0.1:8000`). If your backend exposes FastAPI's automatic documentation, it can be opened at `/docs` on that address.
+
+#### Start the React frontend
+
+Open a second terminal:
+
+```bash
+cd frontend
+npm install
+npm run dev
+```
+
+Vite will print the frontend development URL in the terminal (normally `http://localhost:5173`). Open that URL in your browser.
+
+Ensure the frontend's API base URL points to the running FastAPI backend. Use the API URL/configuration already defined by the frontend project; do not hard-code a production URL into the source code.
+
+The web application supports resume PDF upload or text input and job-description input. It sends the data to the backend for prediction and displays the matching score and suitability result, together with the available skill and requirement assessments.
+
+**UI implementation note:** The prediction API also returns an explanation field. The frontend should render that field explicitly if it is to be presented as a visible UI feature; API output alone does not mean the explanation is displayed in the page.
+
+### Admin panel
+
+An admin panel is **not listed as a requirement in the CampusPe assignment specification**. This project can be demonstrated using the core resume–job prediction workflow without an admin panel. User management, dataset management, or model-management dashboards would be optional extensions, not required assignment features.
 
 ---
 
 ## 🔬 Dataset Preparation & Methodology
 
-CampusPe did not provide pre-collected training data. To reflect real-world hiring environments, an independent, multi-role dataset of **1,350 candidate-job pairs** was curated across 8 technical domains and non-technical control profiles:
+CampusPe did not provide pre-collected training data. To reflect real-world hiring environments, an independent, multi-role dataset of **1,350 candidate-job pairs** was curated across 7 technical domains and non-technical control profiles:
 - **Technical Disciplines**: Data Science / ML, Full Stack / Backend, DevOps / Cloud Infrastructure, Data Engineering, Cybersecurity, QA / Test Automation, Product Management.
 - **Control Group**: Non-technical profiles (Accounting, Nursing, Sales, Customer Support) to evaluate discrimination against out-of-domain submissions.
 - **Experience Levels**: Freshers / Students (0–1 yrs), Junior (1–3 yrs), Mid-level (3–6 yrs), Senior / Lead (6–12 yrs).
@@ -183,7 +220,7 @@ All findings are backed by quantitative statistics and saved charts in the [resu
 ## 🤖 Machine Learning Modeling & Comparison
 
 ### Preprocessing & Feature Engineering
-A 19-dimensional feature representation is engineered for every (resume, job description) pair:
+A feature representation is engineered for every (resume, job description) pair. The README groups some related features together below; the implemented pipeline produces the documented feature set:
 1. `tfidf_cosine_sim`: Unigram & bigram TF-IDF cosine similarity.
 2. `skill_overlap_ratio`: Proportion of total required skills present in candidate resume.
 3. `mandatory_overlap_ratio`: Proportion of mandatory skills satisfied.
@@ -208,7 +245,9 @@ A 19-dimensional feature representation is engineered for every (resume, job des
 
 *Results are from the current `results/model_comparison.csv` and `results/experiment_log.json`. Visualizations: [model_comparison_metrics.png](results/model_comparison_metrics.png), [model_confusion_matrix.png](results/model_confusion_matrix.png). The [legacy Gradient Boosting feature-importance chart](results/feature_importances_gradient_boosting_legacy.png) is retained for reference only; its originating run is not established by the current experiment records.*
 
-### Saved model and selection limitation
+### Validation, optimization status, and saved model limitation
+
+The experiments document baseline/candidate model comparison and 5-fold stratified cross-validation. They do not document a completed systematic hyperparameter search (such as GridSearchCV, RandomizedSearchCV, or Bayesian optimization). Therefore, model comparison and validation are completed, but a separate hyperparameter-optimization step should not be claimed as completed unless its results are added to the experiment log.
 
 The saved artifacts are a `LogisticRegression` classifier (inside a scikit-learn scaling pipeline) and the fitted `ResumeJDFeaturePipeline`. `src/train.py` selects the champion by the highest held-out test Macro F1; Logistic Regression scored 0.9801, while Random Forest and Gradient Boosting each scored 0.9735. The reported test metrics are reproducible for that selection run, but the test split was used for model selection and should not be treated as an independent final performance estimate. Also, the feature pipeline is fitted once on the full training partition before cross-validation, so the CV validation folds share an unsupervised feature vocabulary/weighting fit.
 
@@ -243,7 +282,7 @@ Per-class metrics, confusion matrix, domain breakdown, and the six recorded test
 ### 3. How would you improve performance without collecting additional data?
 - **Targeted Feature Engineering**: Extract interaction terms (e.g. `skill_overlap * experience_ratio`) and dense semantic embeddings (e.g. sentence transformers).
 - **Hard Constraint Gating**: Enforce domain-specific post-processing rules (e.g., cap score at 30 if zero mandatory skills are satisfied).
-- **Hyperparameter Optimization**: Run Bayesian optimization over tree depth, learning rate, and subsample ratios.
+- **Hyperparameter Optimization (proposed future work)**: Run a documented search, such as RandomizedSearchCV or Bayesian optimization, over tree depth, learning rate, and subsample ratios; record the search space, scoring metric, best parameters, and validation results. This is a proposed improvement, not a completed experiment in the current results.
 - **Data Augmentation via Phrasing Perturbation**: Generate synthetic synonym variations of skills and section headers to improve parser resilience.
 
 ### 4. How would your solution handle unseen skills, job roles, and candidate profiles?
