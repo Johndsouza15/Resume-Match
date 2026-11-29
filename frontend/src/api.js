@@ -1,68 +1,78 @@
-// Thin client for the FastAPI backend. All calls go to /api (proxied in dev).
+const API_BASE_URL = import.meta.env.PROD
+  ? (import.meta.env.VITE_API_BASE_URL || "").replace(/\/+$/, "")
+  : "";
+const DEFAULT_TIMEOUT_MS = 60_000;
 
-async function request(url, options = {}) {
-  const token = localStorage.getItem("resume_match_token");
-  const headers = new Headers(options.headers || {});
-  if (token) headers.set("Authorization", `Bearer ${token}`);
-  let res;
+async function request(path, options = {}, timeoutMs = DEFAULT_TIMEOUT_MS) {
+  const controller = new AbortController();
+  const externalSignal = options.signal;
+  let timedOut = false;
+  const timeoutId = window.setTimeout(() => {
+    timedOut = true;
+    controller.abort();
+  }, timeoutMs);
+  const abortFromCaller = () => controller.abort(externalSignal.reason);
+  if (externalSignal?.aborted) abortFromCaller();
+  else externalSignal?.addEventListener("abort", abortFromCaller, { once: true });
+
+  let response;
   try {
-    res = await fetch(url, { ...options, headers });
+    response = await fetch(`${API_BASE_URL}${path}`, {
+      ...options,
+      signal: controller.signal,
+    });
   } catch (error) {
-    if (error.name === "AbortError") throw error;
-    throw new Error("Cannot reach the server. Is the backend running on port 8000?");
+    if (externalSignal?.aborted) throw error;
+    if (timedOut) {
+      throw new Error("The request timed out. Please try again.");
+    }
+    if (error?.name === "AbortError") throw error;
+    throw new Error("Unable to reach the analysis server. Check your connection and backend status.");
+  } finally {
+    window.clearTimeout(timeoutId);
+    externalSignal?.removeEventListener("abort", abortFromCaller);
   }
-  if (!res.ok) {
-    let detail = `Request failed (${res.status})`;
+
+  if (!response.ok) {
+    let detail = "";
     try {
-      const body = await res.json();
+      const body = await response.json();
       if (typeof body.detail === "string") detail = body.detail;
-      else if (Array.isArray(body.detail)) detail = "Input is too long or invalid.";
-    } catch { /* non-JSON error body */ }
-    throw new Error(detail);
+      else if (Array.isArray(body.detail)) {
+        detail = body.detail.map((item) => item.msg).filter(Boolean).join(" ");
+      }
+    } catch {
+      // Use a status-specific message when the server does not return JSON.
+    }
+
+    if (response.status === 401) {
+      throw new Error("The request was not authorized. Check the API deployment configuration.");
+    }
+    if (response.status === 413) {
+      throw new Error(detail || "The uploaded file is too large.");
+    }
+    if (response.status === 415) {
+      throw new Error(detail || "Upload a valid PDF file.");
+    }
+    if (response.status === 422) {
+      throw new Error(detail || "Please check that both inputs are valid and within the size limits.");
+    }
+    if (response.status === 503) {
+      throw new Error("The analysis service is temporarily unavailable. Please try again shortly.");
+    }
+    if (response.status >= 500) {
+      throw new Error("The server could not complete the analysis. Please try again.");
+    }
+    throw new Error(detail || `Request failed (${response.status}).`);
   }
-  return res.json();
+  try {
+    return await response.json();
+  } catch {
+    throw new Error("The server returned an unreadable response. Please try again.");
+  }
 }
 
-export const getHealth = () => request("/api/health");
-
-export const login = (email, password) =>
-  request("/api/auth/login", {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ email, password }),
-  });
-
-export const signup = (name, email, password) =>
-  request("/api/auth/signup", {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ name, email, password }),
-  });
-
-export const forgotPassword = (email) =>
-  request("/api/auth/forgot-password", {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ email }),
-  });
-
-export const resetPassword = (token, password) =>
-  request("/api/auth/reset-password", {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ token, password }),
-  });
-
-export const getProfile = () => request("/api/auth/me");
-
-export const setThemePreference = (theme) =>
-  request("/api/auth/theme", {
-    method: "PATCH",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ theme }),
-  });
-
-export const logout = () => request("/api/auth/logout", { method: "POST" });
+export const getHealth = () => request("/api/health", {}, 5_000);
 
 export const predictText = (resumeText, jobDescription, signal) =>
   request("/api/predict", {

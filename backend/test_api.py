@@ -4,6 +4,7 @@ import io
 import json
 import os
 import sys
+from concurrent.futures import ThreadPoolExecutor
 
 sys.path.insert(0, os.path.abspath(os.path.join(os.path.dirname(__file__), "..")))
 
@@ -24,36 +25,46 @@ REQUIRED_KEYS = {
 @pytest.fixture(scope="module")
 def client():
     with TestClient(app) as c:
-        login = c.post("/api/auth/login", json={
-            "email": "demo@example.com",
-            "password": "Demo1234",
-        })
-        assert login.status_code == 200
-        c.headers.update({"Authorization": f"Bearer {login.json()['access_token']}"})
         yield c
 
 
-def test_login_rejects_bad_credentials(client):
-    r = client.post("/api/auth/login", json={
-        "email": "demo@example.com",
-        "password": "wrong-password",
+def test_authentication_routes_are_removed(client):
+    assert not any(
+        getattr(route, "path", "").startswith("/api/auth")
+        for route in app.routes
+    )
+    assert client.get("/api/auth/me").status_code == 404
+
+
+def test_prediction_is_public_without_authentication(client):
+    r = client.post("/api/predict", json={
+        "resume_text": "Python developer with 2 years experience.",
+        "job_description": "Python developer role.",
     })
-    assert r.status_code == 401
-
-
-def test_prediction_requires_authentication():
-    with TestClient(app) as c:
-        r = c.post("/api/predict", json={"resume_text": "Python", "job_description": "Python"})
-        assert r.status_code == 401
-
-
-def test_profile_and_theme(client):
-    r = client.get("/api/auth/me")
     assert r.status_code == 200
-    assert r.json()["user"]["email"] == "demo@example.com"
-    r = client.patch("/api/auth/theme", json={"theme": "dark"})
-    assert r.status_code == 200
-    assert r.json()["theme"] == "dark"
+    assert "matching_score" in r.json()
+
+
+def test_simultaneous_predictions_keep_request_data_independent(client):
+    requests = [
+        {
+            "resume_text": "Python developer with 2 years of experience.",
+            "job_description": "Python developer role requiring at least 1 year of experience.",
+        },
+        {
+            "resume_text": "Java developer with 8 years of experience.",
+            "job_description": "Java developer role requiring at least 7 years of experience.",
+        },
+    ]
+    with ThreadPoolExecutor(max_workers=2) as executor:
+        responses = list(executor.map(
+            lambda payload: client.post("/api/predict", json=payload),
+            requests,
+        ))
+
+    assert all(response.status_code == 200 for response in responses)
+    assessments = [response.json()["experience_assessment"] for response in responses]
+    assert [assessment["candidate_experience_years"] for assessment in assessments] == [2.0, 8.0]
 
 
 def make_pdf(lines):

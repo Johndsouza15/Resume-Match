@@ -1,6 +1,78 @@
 import { useRef, useState } from "react";
 
 const MAX_PDF_MB = 5;
+const MAX_TEXT_CHARS = 100_000;
+
+function ModeSwitch({ label, mode, onChange, disabled }) {
+  return (
+    <div className="mode-switch" role="tablist" aria-label={`${label} input mode`}>
+      <button
+        type="button"
+        role="tab"
+        aria-selected={mode === "text"}
+        className={mode === "text" ? "mode-tab active" : "mode-tab"}
+        disabled={disabled}
+        onClick={() => onChange("text")}
+      >
+        <span aria-hidden="true">T</span> Paste text
+      </button>
+      <button
+        type="button"
+        role="tab"
+        aria-selected={mode === "pdf"}
+        className={mode === "pdf" ? "mode-tab active" : "mode-tab"}
+        disabled={disabled}
+        onClick={() => onChange("pdf")}
+      >
+        <span aria-hidden="true">↑</span> Upload PDF
+      </button>
+    </div>
+  );
+}
+
+function UploadControl({ kind, file, error, inputRef, onChange, onRemove, disabled }) {
+  const label = kind === "resume" ? "resume" : "job description";
+  return (
+    <>
+      <input
+        ref={inputRef}
+        className="visually-hidden"
+        type="file"
+        accept="application/pdf,.pdf"
+        aria-label={`Choose ${label} PDF`}
+        onChange={onChange}
+        disabled={disabled}
+      />
+      <div className={`upload-zone ${file ? "has-file" : ""}`}>
+        <span className="upload-icon" aria-hidden="true">{file ? "✓" : "↑"}</span>
+        <div className="upload-copy">
+          <strong>{file ? file.name : `Choose a ${label} PDF`}</strong>
+          <span>
+            {file
+              ? `${(file.size / 1024).toFixed(0)} KB · PDF ready to analyze`
+              : `Text-based PDFs only · up to ${MAX_PDF_MB} MB`}
+          </span>
+        </div>
+        <div className="upload-actions">
+          <button
+            type="button"
+            className="secondary-button"
+            onClick={() => inputRef.current?.click()}
+            disabled={disabled}
+          >
+            {file ? "Replace" : "Browse files"}
+          </button>
+          {file && (
+            <button type="button" className="remove-button" onClick={onRemove} disabled={disabled}>
+              Remove
+            </button>
+          )}
+        </div>
+      </div>
+      {error && <p className="field-error" role="alert">{error}</p>}
+    </>
+  );
+}
 
 export default function InputPanel({ loading, onSubmit }) {
   const [resumeMode, setResumeMode] = useState("text");
@@ -14,28 +86,34 @@ export default function InputPanel({ loading, onSubmit }) {
   const resumeFileRef = useRef(null);
   const jdFileRef = useRef(null);
 
-  function pickPdf(e, kind) {
-    const f = e.target.files?.[0];
+  function pickPdf(event, kind) {
+    const file = event.target.files?.[0];
+    event.target.value = "";
+    if (!file) return;
+
     const setError = kind === "resume" ? setResumeFileError : setJdFileError;
     const setFile = kind === "resume" ? setResumePdf : setJdPdf;
     setError("");
-    if (!f) return setFile(null);
-    if (!f.name.toLowerCase().endsWith(".pdf")) {
+    if (!file.name.toLowerCase().endsWith(".pdf")) {
       setFile(null);
-      return setError("Please choose a .pdf file.");
+      setError("Choose a file with the .pdf extension.");
+      return;
     }
-    if (f.size > MAX_PDF_MB * 1024 * 1024) {
+    if (file.size > MAX_PDF_MB * 1024 * 1024) {
       setFile(null);
-      return setError(`PDF must be under ${MAX_PDF_MB} MB.`);
+      setError(`PDF must be no larger than ${MAX_PDF_MB} MB.`);
+      return;
     }
-    setFile(f);
+    setFile(file);
   }
 
-  const resumeReady = resumeMode === "pdf" ? !!resumePdf : resumeText.trim().length > 0;
-  const jdReady = jdMode === "pdf" ? !!jdPdf : jobDescription.trim().length > 0;
+  const resumeReady = resumeMode === "pdf" ? !!resumePdf : !!resumeText.trim();
+  const jdReady = jdMode === "pdf" ? !!jdPdf : !!jobDescription.trim();
   const canSubmit = resumeReady && jdReady && !loading;
 
-  function submit() {
+  function submit(event) {
+    event.preventDefault();
+    if (!canSubmit) return;
     onSubmit({
       resumeMode,
       resumeText,
@@ -47,81 +125,92 @@ export default function InputPanel({ loading, onSubmit }) {
   }
 
   return (
-    <section className="card">
-      <div className="row between">
-        <h2>Resume &amp; Job Details</h2>
-      </div>
-
-      <label className="label">Resume</label>
-      <div className="tabs" role="tablist">
-        <button role="tab" aria-selected={resumeMode === "text"} className={resumeMode === "text" ? "tab active" : "tab"} onClick={() => setResumeMode("text")}>
-          Paste text
-        </button>
-        <button role="tab" aria-selected={resumeMode === "pdf"} className={resumeMode === "pdf" ? "tab active" : "tab"} onClick={() => setResumeMode("pdf")}>
-          Upload PDF
-        </button>
-      </div>
-
-      {resumeMode === "text" ? (
-        <textarea
-          rows={11}
-          value={resumeText}
-          onChange={(e) => setResumeText(e.target.value)}
-          placeholder="Paste the resume text here…"
-        />
-      ) : (
-        <div className="dropzone" onClick={() => resumeFileRef.current?.click()}>
-          <input ref={resumeFileRef} type="file" accept="application/pdf,.pdf" hidden onChange={(e) => pickPdf(e, "resume")} />
-          {resumePdf ? (
-            <p><strong>{resumePdf.name}</strong><br /><span className="muted small">{(resumePdf.size / 1024).toFixed(0)} KB · click to change</span></p>
-          ) : (
-            <p>Click to choose a resume PDF<br /><span className="muted small">Text-based PDFs only, max {MAX_PDF_MB} MB</span></p>
-          )}
-          {resumePdf && (
-            <button type="button" className="text-button" onClick={(e) => { e.stopPropagation(); setResumePdf(null); resumeFileRef.current.value = ""; }}>
-              Remove resume PDF
-            </button>
-          )}
-          {resumeFileError && <p className="err small">{resumeFileError}</p>}
+    <section className="panel-card input-card" aria-labelledby="input-title">
+      <header className="panel-heading">
+        <div className="panel-heading-icon" aria-hidden="true">✦</div>
+        <div>
+          <span className="eyebrow">01 / YOUR MATERIALS</span>
+          <h2 id="input-title">Build your comparison</h2>
+          <p>Share a resume and the role you have in mind.</p>
         </div>
-      )}
+      </header>
 
-      <label className="label">Job description</label>
-      <div className="tabs" role="tablist">
-        <button role="tab" aria-selected={jdMode === "text"} className={jdMode === "text" ? "tab active" : "tab"} onClick={() => setJdMode("text")}>Paste text</button>
-        <button role="tab" aria-selected={jdMode === "pdf"} className={jdMode === "pdf" ? "tab active" : "tab"} onClick={() => setJdMode("pdf")}>Upload PDF</button>
-      </div>
-      {jdMode === "text" ? (
-        <textarea
-          rows={9}
-          value={jobDescription}
-          onChange={(e) => setJobDescription(e.target.value)}
-          placeholder="Paste the job description here…"
-        />
-      ) : (
-        <div className="dropzone" onClick={() => jdFileRef.current?.click()}>
-          <input ref={jdFileRef} type="file" accept="application/pdf,.pdf" hidden onChange={(e) => pickPdf(e, "jd")} />
-          {jdPdf ? (
-            <p><strong>{jdPdf.name}</strong><br /><span className="muted small">{(jdPdf.size / 1024).toFixed(0)} KB · click to change</span></p>
+      <form onSubmit={submit}>
+        <section className="input-section" aria-labelledby="resume-label">
+          <div className="input-section-heading">
+            <label id="resume-label" className="field-label">Your resume <span>Required</span></label>
+            <ModeSwitch label="Resume" mode={resumeMode} onChange={setResumeMode} disabled={loading} />
+          </div>
+          {resumeMode === "text" ? (
+            <div className="textarea-wrap">
+              <textarea
+                rows={11}
+                maxLength={MAX_TEXT_CHARS}
+                value={resumeText}
+                onChange={(event) => setResumeText(event.target.value)}
+                placeholder="Paste your resume text here..."
+                aria-labelledby="resume-label"
+                disabled={loading}
+              />
+              <span className="character-count">{resumeText.length.toLocaleString()} / {MAX_TEXT_CHARS.toLocaleString()}</span>
+            </div>
           ) : (
-            <p>Click to choose a job description PDF<br /><span className="muted small">Text-based PDFs only, max {MAX_PDF_MB} MB</span></p>
+            <UploadControl
+              kind="resume"
+              file={resumePdf}
+              error={resumeFileError}
+              inputRef={resumeFileRef}
+              onChange={(event) => pickPdf(event, "resume")}
+              onRemove={() => { setResumePdf(null); setResumeFileError(""); }}
+              disabled={loading}
+            />
           )}
-          {jdPdf && (
-            <button type="button" className="text-button" onClick={(e) => { e.stopPropagation(); setJdPdf(null); jdFileRef.current.value = ""; }}>
-              Remove job description PDF
-            </button>
+          {!resumeReady && (
+            <p className="field-hint" role="status">Add resume text or choose a PDF to continue.</p>
           )}
-          {jdFileError && <p className="err small">{jdFileError}</p>}
-        </div>
-      )}
+        </section>
 
-      <button
-        className="primary"
-        disabled={!canSubmit}
-        onClick={submit}
-      >
-        {loading ? "Analyzing…" : "Analyze match"}
-      </button>
+        <section className="input-section" aria-labelledby="job-label">
+          <div className="input-section-heading">
+            <label id="job-label" className="field-label">Job description <span>Required</span></label>
+            <ModeSwitch label="Job description" mode={jdMode} onChange={setJdMode} disabled={loading} />
+          </div>
+          {jdMode === "text" ? (
+            <div className="textarea-wrap">
+              <textarea
+                rows={9}
+                maxLength={MAX_TEXT_CHARS}
+                value={jobDescription}
+                onChange={(event) => setJobDescription(event.target.value)}
+                placeholder="Paste the job description here..."
+                aria-labelledby="job-label"
+                disabled={loading}
+              />
+              <span className="character-count">{jobDescription.length.toLocaleString()} / {MAX_TEXT_CHARS.toLocaleString()}</span>
+            </div>
+          ) : (
+            <UploadControl
+              kind="job"
+              file={jdPdf}
+              error={jdFileError}
+              inputRef={jdFileRef}
+              onChange={(event) => pickPdf(event, "jd")}
+              onRemove={() => { setJdPdf(null); setJdFileError(""); }}
+              disabled={loading}
+            />
+          )}
+          {!jdReady && (
+            <p className="field-hint" role="status">Add job description text or choose a PDF to continue.</p>
+          )}
+        </section>
+
+        <button className="primary analyze-button" type="submit" disabled={!canSubmit}>
+          <span aria-hidden="true">✦</span>
+          {loading ? "Analysis in progress..." : "Analyze match"}
+          {!loading && <span className="button-arrow" aria-hidden="true">→</span>}
+        </button>
+        <p className="privacy-note"><span aria-hidden="true">◇</span> Your materials are analyzed for this match only.</p>
+      </form>
     </section>
   );
 }

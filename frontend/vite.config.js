@@ -1,11 +1,24 @@
-import { defineConfig } from "vite";
+import { defineConfig, loadEnv } from "vite";
 import react from "@vitejs/plugin-react";
 
-// In dev, forward /api/* to the FastAPI server so the browser sees one origin.
-export default defineConfig({
-  plugins: [react()],
-  server: {
-    port: 5173,
-    proxy: { "/api": process.env.VITE_BACKEND_URL || "http://127.0.0.1:8001" },
-  },
+export default defineConfig(({ mode }) => {
+  const env = loadEnv(mode, process.cwd(), "");
+  const backendTarget =
+    env.VITE_BACKEND_URL ||
+    env.VITE_API_BASE_URL ||
+    "http://127.0.0.1:8000";
+
+  return {
+    plugins: [react()],
+    server: {
+      host: "localhost",
+      port: 5173,
+      proxy: {
+        "/api": {
+          target: backendTarget,
+          changeOrigin: true,
+        },
+      },
+    },
+  };
 });

@@ -2,12 +2,11 @@ import { useEffect, useState } from "react";
 import ScoreRing from "./ScoreRing.jsx";
 
 const SUIT_CLASS = {
-  "Suitable": "good",
+  Suitable: "good",
   "Partially Suitable": "warn",
-  "Unsuitable": "bad",
+  Unsuitable: "bad",
 };
 
-// Each status gets its own label + color so "missing info" is never shown as a mismatch.
 const STATUS = {
   confirmed_match: { label: "Confirmed match", cls: "good" },
   confirmed_mismatch: { label: "Confirmed mismatch", cls: "bad" },
@@ -20,32 +19,33 @@ const STATUS = {
   preferred_experience: { label: "Preferred experience", cls: "neutral" },
 };
 
-function StatusCard({ title, data, rows }) {
-  const s = STATUS[data.status] || { label: data.status, cls: "neutral" };
+function StatusCard({ title, data, rows, icon }) {
+  const status = STATUS[data.status] || { label: data.status, cls: "neutral" };
   return (
-    <div className="subcard">
-      <div className="row between">
+    <article className="assessment-card">
+      <header className="assessment-heading">
+        <span className="assessment-icon" aria-hidden="true">{icon}</span>
         <h3>{title}</h3>
-        <span className={`badge ${s.cls}`}>{s.label}</span>
-      </div>
-      <dl>
-        {rows.map(([k, v]) => (
-          <div key={k} className="kv">
-            <dt>{k}</dt>
-            <dd>{v ?? <span className="muted">Information unavailable</span>}</dd>
+        <span className={`badge ${status.cls}`}>{status.label}</span>
+      </header>
+      <dl className="assessment-rows">
+        {rows.map(([label, value]) => (
+          <div key={label} className="kv">
+            <dt>{label}</dt>
+            <dd>{value ?? <span className="muted">Information unavailable</span>}</dd>
           </div>
         ))}
       </dl>
-      <p className="small">{data.assessment}</p>
-    </div>
+      <p className="assessment-copy">{data.assessment}</p>
+    </article>
   );
 }
 
-export default function ResultPanel({ result, error, loading, onCancel }) {
+export default function ResultPanel({ result, error, loading, onCancel, onAnalyzeAnother }) {
   const messages = [
-    "Analyzing resume and job requirements...",
-    "Checking qualification compatibility...",
-    "Evaluating skills and experience...",
+    "Reading the resume and role requirements...",
+    "Comparing skills and qualifications...",
+    "Assessing experience fit...",
     "Preparing your match report...",
   ];
   const [messageIndex, setMessageIndex] = useState(0);
@@ -53,7 +53,7 @@ export default function ResultPanel({ result, error, loading, onCancel }) {
   useEffect(() => {
     if (!loading) {
       setMessageIndex(0);
-      return;
+      return undefined;
     }
     const interval = window.setInterval(() => {
       setMessageIndex((current) => (current + 1) % messages.length);
@@ -61,27 +61,52 @@ export default function ResultPanel({ result, error, loading, onCancel }) {
     return () => window.clearInterval(interval);
   }, [loading]);
 
-  if (loading) return (
-    <section className="card center analysis-loading" aria-live="polite">
-      <div className="analysis-spinner" aria-hidden="true"><span /></div>
-      <h2>Analyzing match</h2>
-      <p className="muted">{messages[messageIndex]}</p>
-      {onCancel && <button type="button" className="text-button" onClick={onCancel}>Cancel analysis</button>}
-    </section>
-  );
+  if (loading) {
+    return (
+      <section className="panel-card result-panel analysis-loading" aria-live="polite">
+        <div className="loading-orbit" aria-hidden="true"><span /><i /><b /></div>
+        <span className="eyebrow">YOUR MATCH IS TAKING SHAPE</span>
+        <h2>Analyzing your materials</h2>
+        <p className="loading-message">{messages[messageIndex]}</p>
+        <div className="loading-dots" aria-hidden="true"><i /><i /><i /></div>
+        <p className="loading-note">This can take a few moments while we compare the details.</p>
+        {onCancel && (
+          <button type="button" className="text-button cancel-button" onClick={onCancel}>
+            Cancel analysis
+          </button>
+        )}
+      </section>
+    );
+  }
 
   if (error) {
     return (
-      <section className="card">
-        <div className="alert" role="alert"><strong>Could not analyze:</strong> {error}</div>
+      <section className="panel-card result-panel result-message" role="alert">
+        <div className="message-symbol error-symbol" aria-hidden="true">!</div>
+        <span className="eyebrow">ANALYSIS COULD NOT FINISH</span>
+        <h2>Let’s try that again</h2>
+        <p>{error}</p>
+        <span className="muted small">Your entries are still available. Review them and submit again.</span>
       </section>
     );
   }
 
   if (!result) {
     return (
-      <section className="card center muted">
-        <p>Add a resume and a job description, then click <strong>Analyze match</strong>.</p>
+      <section className="panel-card result-panel result-empty">
+        <div className="empty-illustration" aria-hidden="true">
+          <span className="empty-page page-one">CV</span>
+          <span className="empty-page page-two">JD</span>
+          <span className="empty-spark">✦</span>
+        </div>
+        <span className="eyebrow">02 / MATCH REPORT</span>
+        <h2>Your insights will appear here</h2>
+        <p>Once both materials are ready, start an analysis to see the score and a clear breakdown of the match.</p>
+        <div className="empty-checklist">
+          <span><i>01</i> Skills overlap</span>
+          <span><i>02</i> Experience fit</span>
+          <span><i>03</i> Qualification insights</span>
+        </div>
       </section>
     );
   }
@@ -90,33 +115,60 @@ export default function ResultPanel({ result, error, loading, onCancel }) {
   const qual = result.qualification_assessment;
 
   return (
-    <section className="card">
-      <div className="hero">
-        <ScoreRing score={result.matching_score} cls={SUIT_CLASS[result.suitability]} />
+    <section className="panel-card result-panel results-panel" aria-labelledby="results-title">
+      <header className="results-header">
         <div>
+          <span className="eyebrow">02 / MATCH REPORT</span>
+          <h2 id="results-title">Your analysis</h2>
+        </div>
+        <button type="button" className="secondary-button another-button" onClick={onAnalyzeAnother}>
+          <span aria-hidden="true">＋</span> Analyze another
+        </button>
+      </header>
+
+      <div className="score-overview">
+        <div className="score-ring-wrap">
+          <ScoreRing score={result.matching_score} cls={SUIT_CLASS[result.suitability]} />
+        </div>
+        <div className="score-copy">
+          <span className="eyebrow">OVERALL MATCH SCORE</span>
           <span className={`badge big ${SUIT_CLASS[result.suitability]}`}>{result.suitability}</span>
-          <p className="muted small">Match score</p>
+          <p>Based on the skills, qualifications, and experience available in the supplied materials.</p>
         </div>
+        <div className="score-decoration" aria-hidden="true">✦</div>
       </div>
 
-      <div className="two">
-        <div className="subcard">
-          <h3>Matched skills ({result.matched_skills.length})</h3>
+      <div className="skills-grid">
+        <article className="skills-card">
+          <header className="section-title">
+            <span className="section-icon matched-icon" aria-hidden="true">✓</span>
+            <h3>Matched skills</h3>
+            <span className="count-pill">{result.matched_skills.length}</span>
+          </header>
           {result.matched_skills.length ? (
-            <div className="chips">{result.matched_skills.map((s) => <span key={s} className="chip good">{s}</span>)}</div>
-          ) : <p className="muted small">No overlapping skills found.</p>}
-        </div>
-        <div className="subcard">
-          <h3>Missing mandatory requirements ({result.missing_mandatory_requirements.length})</h3>
+            <div className="chips">
+              {result.matched_skills.map((skill) => <span key={skill} className="chip good">{skill}</span>)}
+            </div>
+          ) : <p className="muted small">No overlapping skills were identified.</p>}
+        </article>
+        <article className="skills-card">
+          <header className="section-title">
+            <span className="section-icon missing-icon" aria-hidden="true">−</span>
+            <h3>Missing mandatory skills</h3>
+            <span className="count-pill">{result.missing_mandatory_requirements.length}</span>
+          </header>
           {result.missing_mandatory_requirements.length ? (
-            <div className="chips">{result.missing_mandatory_requirements.map((s) => <span key={s} className="chip bad">{s}</span>)}</div>
-          ) : <p className="muted small">None: all identified mandatory skills are covered.</p>}
-        </div>
+            <div className="chips">
+              {result.missing_mandatory_requirements.map((skill) => <span key={skill} className="chip bad">{skill}</span>)}
+            </div>
+          ) : <p className="muted small">No missing mandatory skills were identified.</p>}
+        </article>
       </div>
 
-      <div className="two">
+      <div className="assessments-grid">
         <StatusCard
           title="Experience"
+          icon="◷"
           data={exp}
           rows={[
             ["Candidate experience", exp.candidate_experience_years != null
@@ -127,7 +179,7 @@ export default function ResultPanel({ result, error, loading, onCancel }) {
                 ? "0 yrs professional experience"
                 : null],
             ["Required experience", exp.experience_range
-              ? `${exp.experience_range[0]}-${exp.experience_range[1]} yrs`
+              ? `${exp.experience_range[0]}–${exp.experience_range[1]} yrs`
               : exp.required_experience_minimum != null
                 ? `Minimum ${exp.required_experience_minimum} yrs`
                 : exp.status === "no_explicit_requirement"
@@ -146,15 +198,24 @@ export default function ResultPanel({ result, error, loading, onCancel }) {
         />
         <StatusCard
           title="Qualification"
+          icon="◇"
           data={qual}
           rows={[
-            ["Candidate", qual.candidate_qualification],
-            ["Accepted", qual.accepted_qualifications?.length
+            ["Candidate qualification", qual.candidate_qualification],
+            ["Accepted qualifications", qual.accepted_qualifications?.length
               ? qual.accepted_qualifications.join(", ")
               : qual.required_qualification],
           ]}
         />
       </div>
+
+      <article className="explanation-card">
+        <header className="section-title">
+          <span className="section-icon explanation-icon" aria-hidden="true">✦</span>
+          <h3>Why this score</h3>
+        </header>
+        <p>{result.prediction_explanation}</p>
+      </article>
     </section>
   );
 }

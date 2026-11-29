@@ -19,18 +19,30 @@ cd frontend && npm install && cd ..
 ## Option A: development (hot reload), two terminals
 ```bash
 # terminal 1 (project root)
-uvicorn backend.main:app --reload --port 8000
+python -m uvicorn backend.main:app --reload --host 127.0.0.1 --port 8000
 
 # terminal 2
-cd frontend && npm run dev          # open http://localhost:5173
+cd frontend
+npm run dev
 ```
+Open http://localhost:5173. Vite proxies `/api` to `http://127.0.0.1:8000`.
+Set `VITE_BACKEND_URL` to override that local proxy target.
 
 ## Option B: production-style, one server
 ```bash
-cd frontend && npm run build && cd ..
-uvicorn backend.main:app --port 8000   # open http://localhost:8000
+cd frontend
+npm run build
+cd ..
+python -m uvicorn backend.main:app --host 0.0.0.0 --port 8000
 ```
-FastAPI serves the built React app and the API from the same port.
+FastAPI serves the built React app and the API from the same origin. Leave
+`VITE_API_BASE_URL` unset or empty for this deployment.
+
+For a separately hosted frontend, set `VITE_API_BASE_URL` to the deployed
+backend origin before building (for example `https://api.example.com`), and set
+the backend's `CORS_ORIGINS` environment variable to the exact deployed
+frontend origin (for example `https://matcher.example.com`). Do not use a
+visitor's `localhost` URL as a production API address.
 
 ## API
 | Method | Path | Body | Purpose |
@@ -39,26 +51,21 @@ FastAPI serves the built React app and the API from the same port.
 | GET | `/api/model-info` | none | champion model + test metrics |
 | GET | `/api/samples` | none | 4 sample resume/JD pairs |
 | POST | `/api/predict` | JSON `{resume_text, job_description}` | predict from text |
-| POST | `/api/predict/pdf` | multipart `resume_pdf`, `job_description` | predict from PDF |
+| POST | `/api/predict/pdf` | multipart resume/JD text or PDF | predict from text and/or PDF |
 
 Response = the exact dict returned by `predict()` (PDF route adds `extracted_resume_chars`).
 Interactive docs: http://localhost:8000/docs
 
-Errors: 413 PDF > 5 MB · 415 not a PDF · 422 unreadable/blank/scanned PDF or text > 100k chars · 503 model files missing.
+Errors: 413 PDF > 5 MB or extracted text > 100k chars · 415 not a PDF · 422
+unreadable/blank/scanned PDF or invalid text · 503 model files missing.
 
-## Authentication
+## Access and theme
 
-The app stores accounts in a lightweight SQLite database (`auth.db`). Passwords use PBKDF2-SHA256 with a unique per-user salt. Sessions use signed bearer tokens. The prediction endpoints require a valid bearer token.
-
-For local setup, copy `.env.example` to `.env` and set at least `AUTH_SECRET` to a long random value. A demo account is available for local use:
-
-- Email: `demo@example.com`
-- Password: `Demo1234`
-
-Password reset email delivery is optional. Set `SMTP_HOST`, `SMTP_PORT`, `SMTP_USE_TLS`, `SMTP_USERNAME`, `SMTP_PASSWORD`, `SMTP_FROM`, and `FRONTEND_URL` to enable reset emails. If SMTP is not configured, the API does not disclose account existence and reset delivery is unavailable until email configuration is supplied.
+The matcher opens directly without an account. The listed API endpoints are public.
+The light/dark theme selection is stored in browser `localStorage` and works
+independently of an account or backend database.
 
 ## Tests
 ```bash
-python -m pytest            # original model tests (9)
-python -m pytest backend    # API tests (14)
+python -m pytest
 ```
