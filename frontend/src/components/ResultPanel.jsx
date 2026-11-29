@@ -11,11 +11,13 @@ const SUIT_CLASS = {
 const STATUS = {
   confirmed_match: { label: "Confirmed match", cls: "good" },
   confirmed_mismatch: { label: "Confirmed mismatch", cls: "bad" },
+  experience_gap: { label: "Experience gap", cls: "bad" },
   minor_gap: { label: "Minor gap", cls: "warn" },
   internship_detected: { label: "Internship detected", cls: "neutral" },
   explicit_zero: { label: "Explicitly no experience", cls: "neutral" },
   information_missing: { label: "Information missing", cls: "neutral" },
   no_explicit_requirement: { label: "No explicit requirement", cls: "neutral" },
+  preferred_experience: { label: "Preferred experience", cls: "neutral" },
 };
 
 function StatusCard({ title, data, rows }) {
@@ -30,7 +32,7 @@ function StatusCard({ title, data, rows }) {
         {rows.map(([k, v]) => (
           <div key={k} className="kv">
             <dt>{k}</dt>
-            <dd>{v ?? <span className="muted">not detected</span>}</dd>
+            <dd>{v ?? <span className="muted">Information unavailable</span>}</dd>
           </div>
         ))}
       </dl>
@@ -117,13 +119,29 @@ export default function ResultPanel({ result, error, loading, onCancel }) {
           title="Experience"
           data={exp}
           rows={[
-            ["Candidate", exp.candidate_experience_years != null
+            ["Candidate experience", exp.candidate_experience_years != null
               ? (exp.internship_experience_years != null
                 ? `${exp.internship_experience_years} yrs internship`
-                : `${exp.candidate_experience_years} yrs`)
-              : null],
-            ["Required", exp.required_experience_years != null ? `${exp.required_experience_years} yrs` : null],
-            ["Difference", exp.delta_years != null ? `${exp.delta_years > 0 ? "+" : ""}${exp.delta_years} yrs` : null],
+                : `${exp.candidate_experience_years} yrs${exp.is_approximate ? " (approximate)" : ""}`)
+              : exp.status === "explicit_zero"
+                ? "0 yrs professional experience"
+                : null],
+            ["Required experience", exp.experience_range
+              ? `${exp.experience_range[0]}-${exp.experience_range[1]} yrs`
+              : exp.required_experience_minimum != null
+                ? `Minimum ${exp.required_experience_minimum} yrs`
+                : exp.status === "no_explicit_requirement"
+                  ? "No explicit requirement"
+                  : exp.status === "preferred_experience"
+                    ? "Preferred, not mandatory"
+                    : null],
+            ["Experience difference", exp.delta_years != null
+              ? `${exp.delta_years > 0 ? "+" : ""}${exp.delta_years} yrs`
+              : exp.status === "information_missing"
+                ? "Not applicable — information missing"
+                : exp.status === "no_explicit_requirement" || exp.status === "preferred_experience"
+                  ? "Not applicable"
+                  : null],
           ]}
         />
         <StatusCard

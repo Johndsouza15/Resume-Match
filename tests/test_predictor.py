@@ -18,6 +18,7 @@ import io
 import json
 import os
 import sys
+from datetime import date
 import pytest
 import pypdf
 
@@ -33,6 +34,10 @@ from src.parser import (
     extract_accepted_qualifications,
     extract_candidate_qualifications,
     assess_qualification_alternatives,
+    extract_candidate_experience,
+    extract_employment_date_ranges,
+    extract_job_experience_requirement,
+    calculate_experience_duration,
 )
 from src.skills_extractor import match_skills
 
@@ -286,3 +291,102 @@ def test_json_serializability_full_spec():
     loaded = json.loads(dumped)
     assert loaded["matching_score"] == res["matching_score"]
     assert loaded["suitability"] == res["suitability"]
+
+
+@pytest.mark.parametrize(
+    ("text", "value"),
+    [
+        ("2 years of experience", 2.0),
+        ("3.5 years professional experience", 3.5),
+        ("Total experience: 4 years", 4.0),
+        ("Worked as a Python Developer for 2 years", 2.0),
+    ],
+)
+def test_explicit_candidate_duration_formats(text, value):
+    candidate = extract_candidate_experience(text)
+    assert candidate["professional_years"] == value
+    assert candidate["status"] == "detected"
+
+
+def test_explicit_month_experience_is_internship_only():
+    candidate = extract_candidate_experience("Completed a 6-month internship")
+    assert candidate["status"] == "internship"
+    assert candidate["professional_years"] == 0.0
+    assert candidate["internship_years"] == 0.5
+
+
+def test_employment_date_ranges_and_ongoing_current_date():
+    resume = """
+    PROFESSIONAL EXPERIENCE
+    Python Developer | January 2023 – December 2024
+    Software Analyst | Jan 2022 – Present
+    """
+    result = extract_employment_date_ranges(resume, date(2025, 1, 31))
+    duration, _ = calculate_experience_duration(result["professional"], date(2025, 1, 31))
+    assert duration == 3.08
+    assert result["professional_years"] == 3.08
+    assert result["approximate"] is True
+
+
+def test_overlapping_employment_periods_not_double_counted():
+    intervals = [
+        (date(2022, 1, 1), date(2023, 12, 31)),
+        (date(2023, 1, 1), date(2024, 6, 30)),
+    ]
+    duration, _ = calculate_experience_duration(intervals, date(2024, 6, 30))
+    assert duration == 2.5
+
+
+def test_academic_project_dates_are_not_employment():
+    resume = """
+    EDUCATION
+    MCA 2020 - 2023
+    PROJECTS
+    Python Web App 2022 - 2023
+    """
+    candidate = extract_candidate_experience(resume, date(2025, 1, 1))
+    assert candidate["status"] == "missing"
+    assert candidate["professional_years"] is None
+
+
+def test_student_without_experience_is_missing_not_zero():
+    candidate = extract_candidate_experience("MCA student with knowledge of Python and Java")
+    assert candidate["status"] == "missing"
+    assert candidate["professional_years"] is None
+
+
+def test_fresher_explicit_zero():
+    candidate = extract_candidate_experience("Fresher. No professional work experience.")
+    assert candidate["status"] == "explicit_zero"
+    assert candidate["professional_years"] == 0.0
+
+
+@pytest.mark.parametrize(
+    ("jd", "status"),
+    [
+        ("Minimum 2 years of experience", "detected"),
+        ("At least 3 years professional experience", "detected"),
+        ("1-2 years of relevant experience", "range"),
+        ("2+ years in Python development", "detected"),
+    ],
+)
+def test_jd_experience_requirements(jd, status):
+    requirement = extract_job_experience_requirement(jd)
+    assert requirement["status"] == status
+
+
+def test_jd_preferred_and_no_requirement():
+    preferred = extract_job_experience_requirement("Experience is preferred but not mandatory")
+    no_requirement = extract_job_experience_requirement("Freshers are welcome")
+    assert preferred["status"] == "preferred"
+    assert no_requirement["status"] == "no_requirement"
+
+
+def test_candidate_unknown_jd_requirement_assessment():
+    result = predict(
+        "MCA student with knowledge of Python",
+        "Minimum 1 year of professional experience",
+    )
+    exp = result["experience_assessment"]
+    assert exp["status"] == "information_missing"
+    assert exp["candidate_experience_years"] is None

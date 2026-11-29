@@ -22,6 +22,8 @@ from sklearn.metrics.pairwise import cosine_similarity
 from src.parser import (
     clean_text,
     extract_experience_years,
+    extract_candidate_experience,
+    extract_job_experience_requirement,
     extract_education_level
 )
 from src.skills_extractor import match_skills
@@ -130,8 +132,15 @@ class ResumeJDFeaturePipeline(BaseEstimator, TransformerMixin):
         matched_skill_count = len(skill_res["matched_skills"])
         
         # 3. Experience assessment
-        c_exp, c_status = extract_experience_years(resume_clean)
-        r_exp, r_status = extract_experience_years(jd_clean)
+        candidate_exp = extract_candidate_experience(resume_clean)
+        c_exp = candidate_exp["professional_years"]
+        c_status = candidate_exp["status"]
+        if c_status == "internship":
+            c_exp = 0.0
+
+        jd_exp = extract_job_experience_requirement(jd_clean)
+        r_exp = jd_exp["minimum"]
+        r_status = jd_exp["status"]
         
         if c_status == "missing":
             exp_missing_flag = 1.0

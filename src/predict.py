@@ -30,6 +30,8 @@ from src.parser import (
     clean_text,
     extract_text_from_pdf,
     extract_experience_years,
+    extract_candidate_experience,
+    extract_job_experience_requirement,
     extract_education_level,
     assess_experience,
     assess_qualification,
@@ -126,9 +128,22 @@ def predict(resume: Union[str, bytes, Any], job_description: str) -> Dict[str, A
     matched_skills = skill_matching["matched_skills"]
     missing_mandatory = skill_matching["missing_mandatory_requirements"]
     
-    cand_exp, cand_exp_status = extract_experience_years(resume_clean)
-    req_exp, req_exp_status = extract_experience_years(jd_clean)
-    exp_eval = assess_experience(cand_exp, cand_exp_status, req_exp, req_exp_status)
+    candidate_exp = extract_candidate_experience(resume_clean)
+    cand_exp = candidate_exp["professional_years"]
+    if candidate_exp["status"] == "internship":
+        cand_exp = candidate_exp["internship_years"]
+    cand_exp_status = candidate_exp["status"]
+    job_exp = extract_job_experience_requirement(jd_clean)
+    req_exp = job_exp["minimum"]
+    req_exp_status = job_exp["status"]
+    exp_eval = assess_experience(
+        cand_exp,
+        cand_exp_status,
+        req_exp,
+        req_exp_status,
+        req_maximum=job_exp["maximum"],
+        candidate_approximate=candidate_exp["approximate"],
+    )
     
     cand_degrees, cand_deg_status = extract_candidate_qualifications(resume_clean)
     accepted_degrees, accepted_deg_status = extract_accepted_qualifications(jd_clean)
@@ -222,6 +237,10 @@ def predict(resume: Union[str, bytes, Any], job_description: str) -> Dict[str, A
             "professional_experience_years": float(exp_eval["professional_experience_years"]) if exp_eval.get("professional_experience_years") is not None else (0.0 if exp_eval["status"] == "explicit_zero" else None),
             "internship_experience_years": float(exp_eval["internship_experience_years"]) if exp_eval.get("internship_experience_years") is not None else None,
             "required_experience_years": float(exp_eval["required_experience_years"]) if exp_eval["required_experience_years"] is not None else None,
+            "required_experience_minimum": float(exp_eval["required_experience_minimum"]) if exp_eval.get("required_experience_minimum") is not None else None,
+            "required_experience_maximum": float(exp_eval["required_experience_maximum"]) if exp_eval.get("required_experience_maximum") is not None else None,
+            "experience_range": [float(v) for v in exp_eval["experience_range"]] if exp_eval.get("experience_range") else None,
+            "is_approximate": bool(exp_eval.get("is_approximate", False)),
             "delta_years": float(exp_eval["delta_years"]) if exp_eval["delta_years"] is not None else None,
             "assessment": str(exp_eval["assessment"])
         },
