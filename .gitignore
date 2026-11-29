@@ -19,7 +19,7 @@ venv/
 env/
 
 # Build outputs
-dist/
+
 build/
 
 # -------------------------
