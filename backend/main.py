@@ -14,6 +14,9 @@ import os
 import sys
 from datetime import datetime, timezone
 from contextlib import asynccontextmanager
+from pathlib import Path
+from fastapi.staticfiles import StaticFiles
+from fastapi.responses import FileResponse
 
 # Make the project root importable so `from src.predict import predict` works
 # exactly as it does for the original Streamlit app and the pytest suite.
