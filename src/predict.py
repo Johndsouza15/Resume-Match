@@ -32,7 +32,10 @@ from src.parser import (
     extract_experience_years,
     extract_education_level,
     assess_experience,
-    assess_qualification
+    assess_qualification,
+    extract_accepted_qualifications,
+    extract_candidate_qualifications,
+    assess_qualification_alternatives
 )
 from src.skills_extractor import match_skills
 from src.feature_engineering import ResumeJDFeaturePipeline, FEATURE_NAMES
@@ -99,6 +102,8 @@ def predict(resume: Union[str, bytes, Any], job_description: str) -> Dict[str, A
             "experience_assessment": {
                 "status": "information_missing",
                 "candidate_experience_years": None,
+                "professional_experience_years": None,
+                "internship_experience_years": None,
                 "required_experience_years": None,
                 "delta_years": None,
                 "assessment": f"{missing_elem} text is empty or unreadable."
@@ -107,6 +112,8 @@ def predict(resume: Union[str, bytes, Any], job_description: str) -> Dict[str, A
                 "status": "information_missing",
                 "candidate_qualification": None,
                 "required_qualification": None,
+                "accepted_qualifications": [],
+                "matched_qualification": None,
                 "assessment": f"{missing_elem} text is empty or unreadable."
             },
             "prediction_explanation": f"Evaluation halted: {missing_elem} contains no readable content. Please supply valid text or PDF content."
@@ -123,9 +130,14 @@ def predict(resume: Union[str, bytes, Any], job_description: str) -> Dict[str, A
     req_exp, req_exp_status = extract_experience_years(jd_clean)
     exp_eval = assess_experience(cand_exp, cand_exp_status, req_exp, req_exp_status)
     
-    cand_deg, cand_rank, cand_deg_status = extract_education_level(resume_clean)
-    req_deg, req_rank, req_deg_status = extract_education_level(jd_clean)
-    qual_eval = assess_qualification(cand_deg, cand_rank, cand_deg_status, req_deg, req_rank, req_deg_status)
+    cand_degrees, cand_deg_status = extract_candidate_qualifications(resume_clean)
+    accepted_degrees, accepted_deg_status = extract_accepted_qualifications(jd_clean)
+    qual_eval = assess_qualification_alternatives(
+        cand_degrees,
+        cand_deg_status,
+        accepted_degrees,
+        accepted_deg_status,
+    )
     
     # 4. Feature Extraction & Model Inference
     features_dict = pipeline.extract_single_pair_features(resume_clean, jd_clean)
@@ -207,6 +219,8 @@ def predict(resume: Union[str, bytes, Any], job_description: str) -> Dict[str, A
         "experience_assessment": {
             "status": str(exp_eval["status"]),
             "candidate_experience_years": float(exp_eval["candidate_experience_years"]) if exp_eval["candidate_experience_years"] is not None else None,
+            "professional_experience_years": float(exp_eval["professional_experience_years"]) if exp_eval.get("professional_experience_years") is not None else (0.0 if exp_eval["status"] == "explicit_zero" else None),
+            "internship_experience_years": float(exp_eval["internship_experience_years"]) if exp_eval.get("internship_experience_years") is not None else None,
             "required_experience_years": float(exp_eval["required_experience_years"]) if exp_eval["required_experience_years"] is not None else None,
             "delta_years": float(exp_eval["delta_years"]) if exp_eval["delta_years"] is not None else None,
             "assessment": str(exp_eval["assessment"])
@@ -215,6 +229,8 @@ def predict(resume: Union[str, bytes, Any], job_description: str) -> Dict[str, A
             "status": str(qual_eval["status"]),
             "candidate_qualification": str(qual_eval["candidate_qualification"]) if qual_eval["candidate_qualification"] is not None else None,
             "required_qualification": str(qual_eval["required_qualification"]) if qual_eval["required_qualification"] is not None else None,
+            "accepted_qualifications": [str(degree) for degree in qual_eval.get("accepted_qualifications", [])],
+            "matched_qualification": str(qual_eval["matched_qualification"]) if qual_eval.get("matched_qualification") else None,
             "assessment": str(qual_eval["assessment"])
         },
         "prediction_explanation": prediction_explanation

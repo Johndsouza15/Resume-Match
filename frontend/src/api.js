@@ -7,7 +7,8 @@ async function request(url, options = {}) {
   let res;
   try {
     res = await fetch(url, { ...options, headers });
-  } catch {
+  } catch (error) {
+    if (error.name === "AbortError") throw error;
     throw new Error("Cannot reach the server. Is the backend running on port 8000?");
   }
   if (!res.ok) {
@@ -63,16 +64,19 @@ export const setThemePreference = (theme) =>
 
 export const logout = () => request("/api/auth/logout", { method: "POST" });
 
-export const predictText = (resumeText, jobDescription) =>
+export const predictText = (resumeText, jobDescription, signal) =>
   request("/api/predict", {
     method: "POST",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify({ resume_text: resumeText, job_description: jobDescription }),
+    signal,
   });
 
-export const predictPdf = (file, jobDescription) => {
+export const predictPdf = ({ resumeFile, resumeText = "", jobDescriptionFile, jobDescription = "" }, signal) => {
   const form = new FormData();
-  form.append("resume_pdf", file);
+  if (resumeFile) form.append("resume_pdf", resumeFile);
+  if (resumeText) form.append("resume_text", resumeText);
+  if (jobDescriptionFile) form.append("job_description_pdf", jobDescriptionFile);
   form.append("job_description", jobDescription);
-  return request("/api/predict/pdf", { method: "POST", body: form });
+  return request("/api/predict/pdf", { method: "POST", body: form, signal });
 };

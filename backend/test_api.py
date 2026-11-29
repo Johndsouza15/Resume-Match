@@ -148,3 +148,38 @@ def test_pdf_too_large(client):
     r = client.post("/api/predict/pdf", files={"resume_pdf": ("r.pdf", big, "application/pdf")},
                     data={"job_description": "x"})
     assert r.status_code == 413
+
+
+def test_jd_pdf_upload_works(client):
+    jd_pdf = make_pdf([
+        "SOFTWARE DEVELOPER",
+        "Minimum 2 years experience.",
+        "Mandatory Core Competencies: Python, SQL.",
+        "Educational Qualification: BE / B.Tech / M.Tech / ME / MCA",
+    ])
+    resume_pdf = make_pdf([
+        "MCA student",
+        "TECHNICAL SKILLS: Python, SQL",
+    ])
+    r = client.post(
+        "/api/predict/pdf",
+        files={
+            "resume_pdf": ("resume.pdf", resume_pdf, "application/pdf"),
+            "job_description_pdf": ("jd.pdf", jd_pdf, "application/pdf"),
+        },
+    )
+    assert r.status_code == 200
+    body = r.json()
+    assert body["qualification_assessment"]["status"] == "confirmed_match"
+    assert body["experience_assessment"]["candidate_experience_years"] is None
+    assert body["extracted_job_description_chars"] > 0
+
+
+def test_text_resume_with_jd_pdf_works(client):
+    jd_pdf = make_pdf(["PYTHON DEVELOPER", "Mandatory Core Competencies: Python"])
+    r = client.post(
+        "/api/predict/pdf",
+        data={"resume_text": "Python developer with SQL skills.", "job_description": ""},
+        files={"job_description_pdf": ("jd.pdf", jd_pdf, "application/pdf")},
+    )
+    assert r.status_code == 200

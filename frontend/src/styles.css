@@ -153,6 +153,29 @@ dt { color: var(--muted); }
 dd { margin: 0; font-weight: 700; text-align: right; }
 .alert { background: var(--bad-bg); color: var(--bad); padding: 14px; border-radius: 10px; }
 
+.analysis-loading { min-height: 260px; display: flex; flex-direction: column; align-items: center; justify-content: center; }
+.analysis-spinner {
+  width: 54px;
+  height: 54px;
+  border-radius: 50%;
+  border: 4px solid var(--line);
+  border-top-color: var(--primary);
+  animation: analysis-spin 1s linear infinite;
+  margin-bottom: 18px;
+}
+.analysis-spinner span {
+  display: block;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--primary);
+  margin: 5px auto 0;
+  opacity: .55;
+}
+@keyframes analysis-spin {
+  to { transform: rotate(360deg); }
+}
+
 .profile-menu { position: relative; }
 .profile-button {
   display: flex;

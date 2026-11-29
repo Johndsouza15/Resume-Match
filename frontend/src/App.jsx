@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { getProfile, logout as apiLogout, predictPdf, predictText } from "./api.js";
 import InputPanel from "./components/InputPanel.jsx";
 import ResultPanel from "./components/ResultPanel.jsx";
@@ -12,6 +12,15 @@ export default function App() {
   const [result, setResult] = useState(null);
   const [error, setError] = useState("");
   const [theme, setTheme] = useState(() => localStorage.getItem("resume_match_theme") || "light");
+  const activeRequestRef = useRef(null);
+  const mountedRef = useRef(true);
+
+  useEffect(() => {
+    return () => {
+      mountedRef.current = false;
+      activeRequestRef.current?.abort();
+    };
+  }, []);
 
   useEffect(() => {
     document.documentElement.dataset.theme = theme;
@@ -59,20 +68,41 @@ export default function App() {
     setResult(null);
   }
 
-  async function handleSubmit({ mode, resumeText, pdfFile, jobDescription }) {
+  function cancelAnalysis() {
+    activeRequestRef.current?.abort();
+  }
+
+  async function handleSubmit({ resumeMode, resumeText, resumePdf, jdMode, jobDescription, jdPdf }) {
     setLoading(true);
     setError("");
+    setResult(null);
+    const controller = new AbortController();
+    activeRequestRef.current = controller;
+
     try {
-      const data =
-        mode === "pdf"
-          ? await predictPdf(pdfFile, jobDescription)
-          : await predictText(resumeText, jobDescription);
+      const apiPromise =
+        resumeMode === "pdf" || jdMode === "pdf"
+          ? predictPdf({
+              resumeFile: resumeMode === "pdf" ? resumePdf : null,
+              resumeText: resumeMode === "text" ? resumeText : "",
+              jobDescriptionFile: jdMode === "pdf" ? jdPdf : null,
+              jobDescription: jdMode === "text" ? jobDescription : "",
+            }, controller.signal)
+          : predictText(resumeText, jobDescription, controller.signal);
+
+      const minimumDelay = new Promise((resolve) => setTimeout(resolve, 11000));
+      const data = await apiPromise;
+      await minimumDelay;
+      if (!mountedRef.current || controller.signal.aborted) return;
       setResult(data);
     } catch (e) {
+      if (e.name === "AbortError") return;
+      if (!mountedRef.current) return;
       setResult(null);
-      setError(e.message);
+      setError(e.message || "Could not analyze the resume.");
     } finally {
-      setLoading(false);
+      if (mountedRef.current) setLoading(false);
+      activeRequestRef.current = null;
     }
   }
 
@@ -109,7 +139,7 @@ export default function App() {
 
       <main className="grid">
         <InputPanel loading={loading} onSubmit={handleSubmit} />
-        <ResultPanel result={result} error={error} loading={loading} />
+        <ResultPanel result={result} error={error} loading={loading} onCancel={cancelAnalysis} />
       </main>
     </div>
   );

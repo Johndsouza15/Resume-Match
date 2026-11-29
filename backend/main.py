@@ -42,6 +42,7 @@ from backend.auth import (
     verify_password,
 )
 import sqlite3
+from typing import Optional
 
 MAX_PDF_BYTES = 5 * 1024 * 1024  # 5 MB
 MAX_TEXT_CHARS = 100_000
@@ -252,31 +253,52 @@ def predict_text(req: PredictRequest, user=Depends(get_current_user)):
 
 @app.post("/api/predict/pdf")
 async def predict_pdf(
-    resume_pdf: UploadFile = File(...),
+    resume_pdf: Optional[UploadFile] = File(default=None),
+    job_description_pdf: Optional[UploadFile] = File(default=None),
+    resume_text: str = Form(default="", max_length=MAX_TEXT_CHARS),
     job_description: str = Form(default="", max_length=MAX_TEXT_CHARS),
     user=Depends(get_current_user),
 ):
-    """Resume as an uploaded PDF + job description as plain text."""
-    data = await resume_pdf.read(MAX_PDF_BYTES + 1)
-    if len(data) > MAX_PDF_BYTES:
-        raise HTTPException(status_code=413, detail="PDF is larger than the 5 MB limit.")
-    if not data.startswith(b"%PDF"):
-        raise HTTPException(status_code=415, detail="The uploaded file is not a valid PDF.")
+    """Accept text or PDF for the resume and job description through one prediction workflow."""
+    if resume_pdf is None and not resume_text.strip():
+        raise HTTPException(status_code=422, detail="A resume text or resume PDF is required.")
+    if job_description_pdf is None and not job_description.strip():
+        raise HTTPException(status_code=422, detail="A job description text or job description PDF is required.")
 
-    text = extract_text_from_pdf(data)
-    # extract_text_from_pdf signals failure by returning an error-marker string
-    # rather than raising; surface that as a proper HTTP error instead of
-    # scoring the marker text as if it were a resume.
-    if text.startswith("[PDF_EXTRACTION_ERROR"):
-        raise HTTPException(status_code=422, detail="Could not read this PDF (corrupt or encrypted).")
-    if not text.strip():
-        raise HTTPException(
-            status_code=422,
-            detail="No extractable text found. The PDF may be a scanned image; paste the text instead.",
-        )
+    async def extract_pdf(upload: UploadFile, label: str) -> str:
+        filename = (upload.filename or "").lower()
+        if not filename.endswith(".pdf"):
+            raise HTTPException(status_code=415, detail=f"{label} must be a PDF file.")
+        data = await upload.read(MAX_PDF_BYTES + 1)
+        if len(data) > MAX_PDF_BYTES:
+            raise HTTPException(status_code=413, detail=f"{label} is larger than the 5 MB limit.")
+        if not data.startswith(b"%PDF"):
+            raise HTTPException(status_code=415, detail=f"{label} is not a valid PDF.")
 
-    result = _run_prediction(text, job_description)
-    result["extracted_resume_chars"] = len(text)
+        text = extract_text_from_pdf(data)
+        if text.startswith("[PDF_EXTRACTION_ERROR"):
+            raise HTTPException(status_code=422, detail=f"Could not read the {label.lower()} PDF (corrupt or encrypted).")
+        if not text.strip():
+            raise HTTPException(
+                status_code=422,
+                detail=f"No extractable text found in the {label.lower()} PDF. It may be scanned or image-only.",
+            )
+        return text
+
+    resume_source = resume_text.strip()
+    if resume_pdf is not None:
+        resume_source = await extract_pdf(resume_pdf, "Resume")
+
+    jd_source = job_description.strip()
+    jd_chars = len(jd_source)
+    if job_description_pdf is not None:
+        jd_source = await extract_pdf(job_description_pdf, "Job description")
+        jd_chars = len(jd_source)
+
+    result = _run_prediction(resume_source, jd_source)
+    if resume_pdf is not None:
+        result["extracted_resume_chars"] = len(resume_source)
+    result["extracted_job_description_chars"] = jd_chars
     return result
 
 

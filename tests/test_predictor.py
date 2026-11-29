@@ -25,7 +25,15 @@ import pypdf
 sys.path.insert(0, os.path.abspath(os.path.join(os.path.dirname(__file__), "..")))
 
 from src.predictor import predict
-from src.parser import extract_text_from_pdf, assess_experience, assess_qualification
+from src.parser import (
+    extract_text_from_pdf,
+    assess_experience,
+    assess_qualification,
+    extract_experience_years,
+    extract_accepted_qualifications,
+    extract_candidate_qualifications,
+    assess_qualification_alternatives,
+)
 from src.skills_extractor import match_skills
 
 def test_predict_standard_suitable():
@@ -217,6 +225,43 @@ def test_pdf_input_support():
     res = predict(buffer, "Job description requiring Python and Machine Learning.")
     assert isinstance(res, dict)
     assert "matching_score" in res
+
+
+def test_multiple_qualification_alternatives_match_mca():
+    jd = "Educational Qualification: BE / B.Tech / M.Tech / ME / MCA"
+    accepted, status = extract_accepted_qualifications(jd)
+    candidate, candidate_status = extract_candidate_qualifications("MCA student with Python skills")
+    assessment = assess_qualification_alternatives(candidate, candidate_status, accepted, status)
+    assert accepted == ["BE", "B.TECH", "M.TECH", "ME", "MCA"]
+    assert assessment["status"] == "confirmed_match"
+    assert assessment["matched_qualification"] == "MCA"
+
+
+@pytest.mark.parametrize(
+    ("candidate_text", "jd", "expected_status"),
+    [
+        ("Education: B.Tech in Computer Science", "Qualification: BE / B.Tech / MCA", "confirmed_match"),
+        ("Education: B.Sc Computer Science", "Qualification: BE / B.Tech / MCA", "confirmed_mismatch"),
+        ("Education: MCA", "Job description for a Python developer", "no_explicit_requirement"),
+    ],
+)
+def test_qualification_matching_cases(candidate_text, jd, expected_status):
+    candidate, candidate_status = extract_candidate_qualifications(candidate_text)
+    accepted, accepted_status = extract_accepted_qualifications(jd)
+    assessment = assess_qualification_alternatives(candidate, candidate_status, accepted, accepted_status)
+    assert assessment["status"] == expected_status
+
+
+def test_experience_explicit_fresher_and_student_states():
+    assert extract_experience_years("Fresher with no professional work experience") == (0.0, "explicit_zero")
+    assert extract_experience_years("MCA student with Python and Java skills") == (None, "missing")
+
+
+def test_explicit_work_and_internship_experience():
+    assert extract_experience_years("Worked as a software developer for 2 years")[0] == 2.0
+    internship, status = extract_experience_years("Completed a 3-month software development internship")
+    assert status == "internship"
+    assert internship == 0.25
 
 def test_json_serializability_full_spec():
     resume = "Candidate with Python, SQL, Docker, 2.5 years experience. MCA degree."

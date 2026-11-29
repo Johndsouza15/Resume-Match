@@ -1,3 +1,4 @@
+import { useEffect, useState } from "react";
 import ScoreRing from "./ScoreRing.jsx";
 
 const SUIT_CLASS = {
@@ -10,6 +11,9 @@ const SUIT_CLASS = {
 const STATUS = {
   confirmed_match: { label: "Confirmed match", cls: "good" },
   confirmed_mismatch: { label: "Confirmed mismatch", cls: "bad" },
+  minor_gap: { label: "Minor gap", cls: "warn" },
+  internship_detected: { label: "Internship detected", cls: "neutral" },
+  explicit_zero: { label: "Explicitly no experience", cls: "neutral" },
   information_missing: { label: "Information missing", cls: "neutral" },
   no_explicit_requirement: { label: "No explicit requirement", cls: "neutral" },
 };
@@ -35,8 +39,34 @@ function StatusCard({ title, data, rows }) {
   );
 }
 
-export default function ResultPanel({ result, error, loading }) {
-  if (loading) return <section className="card center muted">Analyzing…</section>;
+export default function ResultPanel({ result, error, loading, onCancel }) {
+  const messages = [
+    "Analyzing resume and job requirements...",
+    "Checking qualification compatibility...",
+    "Evaluating skills and experience...",
+    "Preparing your match report...",
+  ];
+  const [messageIndex, setMessageIndex] = useState(0);
+
+  useEffect(() => {
+    if (!loading) {
+      setMessageIndex(0);
+      return;
+    }
+    const interval = window.setInterval(() => {
+      setMessageIndex((current) => (current + 1) % messages.length);
+    }, 2600);
+    return () => window.clearInterval(interval);
+  }, [loading]);
+
+  if (loading) return (
+    <section className="card center analysis-loading" aria-live="polite">
+      <div className="analysis-spinner" aria-hidden="true"><span /></div>
+      <h2>Analyzing match</h2>
+      <p className="muted">{messages[messageIndex]}</p>
+      {onCancel && <button type="button" className="text-button" onClick={onCancel}>Cancel analysis</button>}
+    </section>
+  );
 
   if (error) {
     return (
@@ -87,7 +117,11 @@ export default function ResultPanel({ result, error, loading }) {
           title="Experience"
           data={exp}
           rows={[
-            ["Candidate", exp.candidate_experience_years != null ? `${exp.candidate_experience_years} yrs` : null],
+            ["Candidate", exp.candidate_experience_years != null
+              ? (exp.internship_experience_years != null
+                ? `${exp.internship_experience_years} yrs internship`
+                : `${exp.candidate_experience_years} yrs`)
+              : null],
             ["Required", exp.required_experience_years != null ? `${exp.required_experience_years} yrs` : null],
             ["Difference", exp.delta_years != null ? `${exp.delta_years > 0 ? "+" : ""}${exp.delta_years} yrs` : null],
           ]}
@@ -97,7 +131,9 @@ export default function ResultPanel({ result, error, loading }) {
           data={qual}
           rows={[
             ["Candidate", qual.candidate_qualification],
-            ["Required", qual.required_qualification],
+            ["Accepted", qual.accepted_qualifications?.length
+              ? qual.accepted_qualifications.join(", ")
+              : qual.required_qualification],
           ]}
         />
       </div>
